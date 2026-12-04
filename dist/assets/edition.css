@@ -98,3 +98,45 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .issue-chart{margin:1.5rem 0;padding:1.1rem;background:#f3f0e6;color:#203c31;border-inline-start:3px solid #a6823f}
 .issue-chart figcaption{font-weight:700}.issue-chart ul{padding:0;list-style:none}.issue-chart li{display:grid;grid-template-columns:minmax(5em,1fr) minmax(3em,2fr) auto;align-items:center;gap:.6em;margin:.65em 0;font-variant-numeric:tabular-nums}.issue-chart meter{width:100%;height:1rem;accent-color:#346b54}
 #people-table tr[hidden]{display:none}.directory-actions{display:flex;gap:.75rem;margin:1rem 0}.directory-actions button{padding:.65rem 1rem;font:inherit;cursor:pointer}
+
+/* The editorial masthead uses the atlas outline on a survey grid. */
+.today-mast {
+  position:relative; isolation:isolate; overflow:hidden; display:grid;
+  grid-template-columns:minmax(0,1.6fr) minmax(8rem,1fr); align-items:center;
+  padding:clamp(1.35rem,4vw,3rem); color:#fff9e9; background:#123b31;
+  border-top:3px solid #cda858;
+}
+.today-mast::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(ellipse at 80% 65%,#39694e,transparent 53%),
+    repeating-linear-gradient(0deg,transparent 0 31px,#d4ddab12 31px 32px),
+    repeating-linear-gradient(90deg,transparent 0 31px,#d4ddab12 31px 32px);
+}
+.mast-copy {position:relative;z-index:1}
+.today-mast h1 {font:700 clamp(2.5rem,6vw,5.8rem)/1.1 var(--serif);letter-spacing:-.045em;margin:0;color:inherit}
+:lang(pa) .today-mast h1 {letter-spacing:normal;line-height:1.35}
+.mast-copy p {margin:.65rem 0 1rem;max-width:34ch;color:#e1eadc}
+.mast-copy a {display:inline-flex;align-items:center;gap:.7em;color:#ffda89;font-weight:700;min-height:44px}
+.mast-terrain {position:relative;display:grid;place-items:center;align-self:stretch}
+.mast-terrain::before,.mast-terrain::after {content:"";position:absolute;width:min(105%,17rem);aspect-ratio:1;border-radius:50%;border:1px dashed #ead39a60}
+.mast-terrain::after {width:min(82%,13rem);border-style:solid;border-color:#ead39a40}
+.mast-terrain img {width:clamp(6rem,17vw,13rem);height:auto;position:relative;z-index:1;filter:drop-shadow(0 5px 12px #08291e)}
+@media(max-width:480px){
+  .today-mast{grid-template-columns:minmax(0,1fr) 5.2rem;padding:1.1rem;gap:.4rem}
+  .mast-copy p{font-size:.9rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  .mast-terrain img {animation:atlas-arrive 900ms ease-out both;translate:var(--map-x,0px) var(--map-y,0px);transition:translate .24s ease-out}
+  .mast-terrain::before {animation:survey-turn 4s ease-out both}
+  .p360-links a,.issue-signal,.today-features article,.issue-cards article {transition:transform .18s ease-out,background-color .18s}
+  @media(hover:hover) and (pointer:fine){
+    .p360-links a:hover,.issue-signal:hover,.today-features article:hover,.issue-cards article:hover {transform:translateY(-2px)}
+  }
+  @keyframes atlas-arrive {from{transform:translateY(10px) scale(.94);opacity:.3}to{transform:none;opacity:1}}
+  @keyframes survey-turn {from{transform:rotate(-32deg)}to{transform:rotate(0)}}
+}
+.budget-clock {margin:-.4rem 0 1rem;border-block-end:1px solid #c8cdbd;padding:.5rem .7rem;color:#173c30}
+.budget-clock summary {font-weight:700;cursor:pointer;padding:.55rem 0}
+.budget-clock p {max-width:72ch;margin:.35rem 0}
+.budget-clock strong {font:700 1.4rem var(--serif);font-variant-numeric:tabular-nums}
+.budget-clock button {margin:.5rem 1rem;padding:.5rem .85rem;min-height:44px;border:1px solid #365d4b;color:#fff;background:#204c3b;cursor:pointer;font:inherit}
