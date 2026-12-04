@@ -7,13 +7,25 @@
   const local = pair => pair[Number(pa)];
   const title = s => pa ? s.name_pa : s.name;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const neutral = '#c9d0ca', colors = {AAP:'#4977a5',INC:'#39937a',SAD:'#dca852',BJP:'#cb7448',BSP:'#7775a7',IND:'#727676'};
+  const neutral = '#c9d0ca', colors = {AAP:'#4977a5',INC:'#39937a',SAD:'#dca852',BJP:'#cb7448',BSP:'#7775a7',IND:'#68727d',LIP:'#9d5786'};
   const shades = ['#d6e8dd','#94c4ad','#579781','#23634f'];
   const ns = 'http://www.w3.org/2000/svg';
   function svg(tag, attrs, parent=map) {
     const el=document.createElementNS(ns,tag);
     Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v)); parent.append(el); return el;
   }
+  const defs = svg('defs',{});
+  const hatch = svg('pattern',{id:'region-undetermined',patternUnits:'userSpaceOnUse',width:8,height:8,patternTransform:'rotate(35)'},defs);
+  svg('rect',{width:8,height:8,fill:'#f4e4bb'},hatch);
+  svg('rect',{width:2,height:8,fill:'#987598'},hatch);
+  const uncertain = t('Cultural association uncertain','ਸੱਭਿਆਚਾਰਕ ਸਬੰਧ ਅਸਪਸ਼ਟ');
+  const districtWash = svg('g',{'pointer-events':'none','aria-hidden':'true'});
+  const districtPalette = ['#c9a4ce','#dfb074','#94c3aa','#94b6d7','#e0a79d','#b3bd82','#a6c9cd'];
+  districts.forEach((d,i)=>{
+    const shape=svg('path',{d:d.d,'fill-rule':'evenodd'},districtWash);
+    shape.style.fill=districtPalette[i % districtPalette.length];
+    shape.style.stroke='none';
+  });
   const plots = svg('g',{class:'plots'}), paths = new Map();
   let locked, mode='regions', drag, moved=false;
   let box=[-18,0,615,665];
@@ -29,7 +41,7 @@
     box=[box[0]+(box[2]-w)/2,box[1]+(box[3]-h)/2,w,h]; view();
   }
   function districtName(s){return s.district.replace('Sahibzada Ajit Singh Nag*','SAS Nagar');}
-  function regionName(s){return regions[s.region] ? local(regions[s.region]) : t('Overlap / unresolved','ਸਬੰਧ ਅਸਪਸ਼ਟ');}
+  function regionName(s){return regions[s.region] ? local(regions[s.region]) : uncertain;}
   function stats(s) {
     const past=s?.history?.[mode];
     if (!s && (mode === '2012' || mode === '2017')) {
@@ -75,7 +87,7 @@
     paths.set(s.n,p);
     link.addEventListener('click',e=>{if(moved && e.detail) e.preventDefault();});
     link.addEventListener('focus',()=>{stats(s);representation(s);});
-    p.onpointerenter=e=>{if(e.pointerType==='mouse'&&!drag){if(!locked){stats(s);representation(s);}tip.textContent=s.n+' · '+title(s)+' · '+(s.history[mode]?.party||s.party)+' ('+(s.history[mode]?mode:'2022')+')';tip.hidden=false;}};
+    p.onpointerenter=e=>{if(e.pointerType==='mouse'&&!drag){if(!locked){stats(s);representation(s);}tip.textContent=s.n+' · '+title(s)+' · '+(mode==='regions'?regionName(s):(s.history[mode]?.party||s.party)+' ('+(s.history[mode]?mode:'2022')+')');tip.hidden=false;}};
     p.onpointermove=e=>{const r=map.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(r.width-tip.offsetWidth-4,e.clientX-r.left+12))+'px';tip.style.top=Math.max(0,e.clientY-r.top-42)+'px';};
     p.onpointerleave=()=>{tip.hidden=true;if(!locked)stats();};
   }
@@ -93,10 +105,11 @@
     mode=$('atlas-layer').value;
     const bins=mode==='turnout'?[65,70,75]:[5000,15000,30000];
     const value=s=>mode==='turnout'?s.turnout:s.margin;
-    const paint=s=>s.history[mode] ? (colors[s.history[mode].party]||neutral) : ({regions:regions[s.region]?.[2],party:colors[s.party],reservation:s.reservation==='SC'?'#73669d':'#d3dbd4',districts:'#d9e4d7',turnout:shades[bins.filter(b=>value(s)>=b).length],margin:shades[bins.filter(b=>value(s)>=b).length]})[mode]||neutral;
+    const paint=s=>s.history[mode] ? (colors[s.history[mode].party]||neutral) : ({regions:regions[s.region]?.[2] || 'url(#region-undetermined)',party:colors[s.party],reservation:s.reservation==='SC'?'#73669d':'#d3dbd4',districts:'transparent',turnout:shades[bins.filter(b=>value(s)>=b).length],margin:shades[bins.filter(b=>value(s)>=b).length]})[mode]||neutral;
     for(const s of seats)paths.get(s.n).style.fill=paint(s);
+    districtWash.style.display=mode==='districts'?'':'none';
     districtLabels.style.display=mode==='districts'?'':'none';townsLayer.style.display=mode==='districts'?'none':'';
-    const entries=mode==='regions'?[...Object.values(regions).map(v=>[local(v),v[2]]),[t('Unresolved','ਅਸਪਸ਼ਟ'),neutral]]:(mode==='party'||mode==='2012'||mode==='2017')?Array.from(new Set(seats.map(s=>s.history[mode]?.party||s.party))).map(p=>[p,colors[p]||neutral]):mode==='reservation'?[['SC','#73669d'],['GEN','#d3dbd4']]:mode==='districts'?[[t('District boundaries','ਜ਼ਿਲ੍ਹਾ ਹੱਦਾਂ'),'#42594e']]:shades.map((c,i)=>[(['< '+bins[0],bins[0]+'–<'+bins[1],bins[1]+'–<'+bins[2],bins[2]+'+'][i])+(mode==='turnout'?'%':''),c]);
+    const entries=mode==='regions'?[...Object.values(regions).map(v=>[local(v),v[2]]),[uncertain,'repeating-linear-gradient(125deg,#f4e4bb 0 4px,#987598 4px 6px)']]:(mode==='party'||mode==='2012'||mode==='2017')?Array.from(new Set(seats.map(s=>s.history[mode]?.party||s.party))).map(p=>[p,colors[p]||neutral]):mode==='reservation'?[['SC','#73669d'],['GEN','#d3dbd4']]:mode==='districts'?[[t('District colours follow the 23 district boundaries','ਰੰਗ 23 ਜ਼ਿਲ੍ਹਿਆਂ ਦੀਆਂ ਹੱਦਾਂ ਦਰਸਾਉਂਦੇ ਹਨ'),'#42594e']]:shades.map((c,i)=>[(['< '+bins[0],bins[0]+'–<'+bins[1],bins[1]+'–<'+bins[2],bins[2]+'+'][i])+(mode==='turnout'?'%':''),c]);
     $('atlas-legend').innerHTML=entries.map(([label,c])=>'<span><i style="--swatch:'+c+'"></i>'+esc(label)+'</span>').join('');
   }
   const input=$('atlas-search'), matches=$('atlas-matches');
