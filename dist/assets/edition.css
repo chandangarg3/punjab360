@@ -108,8 +108,8 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 }
 .today-mast::before {
   content:""; position:absolute; inset:0; z-index:-1;
-  background:linear-gradient(90deg,#102f27fa 8%,#102f27e0 50%,#102f2799),
-    url("punjab-landscape.jpg") center 57% / cover no-repeat;
+  background:linear-gradient(90deg,#102f27fa 8%,#102f27d9 49%,#102f2780),
+    url("punjab-landscape.jpg") center 60% / cover no-repeat;
 }
 .mast-copy {position:relative;z-index:1}
 .today-mast h1 {font:700 clamp(2.5rem,6vw,5.8rem)/1.1 var(--serif);letter-spacing:-.045em;margin:0;color:inherit}
@@ -120,14 +120,6 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .mast-terrain::before,.mast-terrain::after {content:"";position:absolute;width:min(105%,17rem);aspect-ratio:1;border-radius:50%;border:1px dashed #ead39a60}
 .mast-terrain::after {width:min(82%,13rem);border-style:solid;border-color:#b4d1ac55}
 .mast-terrain img {width:clamp(6rem,17vw,13rem);height:auto;position:relative;z-index:1;filter:drop-shadow(0 5px 12px #08291e)}
-.mast-credit {
-  grid-column:1/-1; justify-self:end; position:relative; z-index:2;
-  margin:0; color:#e0e8d9; text-align:end; font-size:.78rem;
-}
-.mast-credit summary {cursor:pointer; padding:.55rem .15rem; min-height:44px; align-content:center}
-.mast-credit summary:focus-visible, .mast-credit a:focus-visible {outline:2px solid #ffda89;outline-offset:2px}
-.mast-credit p {margin:.1rem 0 0}
-.mast-credit a {color:#fff9e9}
 @media(max-width:480px){
   .today-mast{grid-template-columns:minmax(0,1fr) 5.2rem;padding:1.1rem;gap:.4rem}
   .mast-copy p{font-size:.9rem}
