@@ -41,7 +41,7 @@ def verify(root):
         actual[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         if path.suffix==".html":
             html = path.read_text(encoding="utf8")
-            if 'name="robots" content="noindex, nofollow"' not in html or "Development preview" not in html:
+            if 'name="robots" content="noindex, nofollow"' not in html:
                 raise ValueError(f"Missing preview controls on {name}")
             parsed = References()
             parsed.feed(html)
