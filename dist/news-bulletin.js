@@ -77,18 +77,14 @@
 
   function updateFilters(items) {
     if (!filters) return;
-    const counts = new Map([["all",items.length]]);
-    for (const item of items) {
-      const key = itemCategory(item);
-      counts.set(key, (counts.get(key) || 0) + 1);
-    }
-    if (!counts.has(category)) category = "all";
-    const signature = JSON.stringify([...counts]);
+    const topics = new Set(["all", ...items.map(itemCategory)]);
+    if (!topics.has(category)) category = "all";
+    const signature = JSON.stringify([...topics]);
     if (signature !== filterSignature) {
       filters.replaceChildren();
-      for (const [key,count] of counts) {
+      for (const key of topics) {
         const topic = key === "all" ? label("All", "ਸਾਰੀਆਂ") : categories[key][lang];
-        const button = element("button", topic + " · " + count);
+        const button = element("button", topic);
         button.type = "button";
         button.dataset.category = key;
         button.addEventListener("click", () => {
