@@ -15,6 +15,32 @@
   });
   mast.addEventListener('pointerleave', centre);
   motion.addEventListener('change', centre);
+
+  const debtCard = document.querySelector('.issue-watch a[href$="state-debt.html"]');
+  if (debtCard) {
+    const debtNumber = debtCard.querySelector('strong');
+    const debtNote = debtCard.querySelector('em');
+    const start = Date.parse('2026-03-31T18:30:00Z');
+    const end = Date.parse('2027-03-31T18:30:00Z');
+    const format = new Intl.NumberFormat('en-IN', {minimumFractionDigits:4, maximumFractionDigits:4});
+    const unit = document.createElement('small');
+    unit.textContent = document.documentElement.lang === 'pa' ? ' ਕਰੋੜ' : ' crore';
+    const value = document.createElement('span');
+    const renderDebt = () => {
+      const now = Date.now();
+      if (now < start || now >= end) {
+        value.textContent = '₹4,47,754.78';
+        debtNote.textContent = document.documentElement.lang === 'pa' ? 'ਮਾਰਚ 2027 ਬਜਟ ਅਨੁਮਾਨ' : 'March 2027 budget estimate';
+        return;
+      }
+      const fraction = (now - start) / (end - start);
+      value.textContent = '₹' + format.format(407784.13 + (447754.78 - 407784.13) * fraction);
+      debtNote.textContent = document.documentElement.lang === 'pa' ? 'ਸਾਲਾਨਾ ਅਨੁਮਾਨਾਂ ਵਿਚਕਾਰ ਮਾਡਲ · ਅਸਲ ਕਰਜ਼ਾ ਨਹੀਂ' : 'Model between annual estimates · not live debt';
+    };
+    debtNumber.replaceChildren(value, unit);
+    renderDebt();
+    setInterval(renderDebt, 1000);
+  }
   const pa = document.documentElement.lang === 'pa';
   const budget = 166711 * 1e7;
   const perSecond = budget / (365 * 24 * 60 * 60);
