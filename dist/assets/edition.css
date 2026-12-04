@@ -143,3 +143,14 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 
 .issue-watch{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:650px){.issue-watch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+.today-mast::before {
+  background:linear-gradient(90deg,#102f27fa 8%,#102f27e0 50%,#102f2799),
+    url("punjab-landscape.jpg") center 57% / cover no-repeat;
+}
+.mast-credit {font-size:.78rem;color:#445c51;margin:.4rem 0 .9rem}
+.mast-credit a {color:inherit}
+
+.mast-copy .mast-news-link {margin-inline-start:1.25rem;color:#fff9e9}
+@media(max-width:600px){.mast-copy .mast-news-link{margin-inline-start:0;display:flex;width:max-content}}

@@ -7,6 +7,25 @@
   const status = panel.querySelector(".news-status");
   const list = panel.querySelector(".news-list");
   const limit = Number(panel.dataset.limit);
+  const categories = {
+    elections: ["Elections & Assembly", "ਚੋਣਾਂ ਅਤੇ ਵਿਧਾਨ ਸਭਾ"],
+    services: ["Public services", "ਜਨਤਕ ਸੇਵਾਵਾਂ"],
+    environment: ["Environment", "ਵਾਤਾਵਰਣ"],
+    weather: ["Weather", "ਮੌਸਮ"],
+    education: ["Education", "ਸਿੱਖਿਆ"],
+    research: ["Research", "ਖੋਜ"],
+    government: ["Government", "ਸਰਕਾਰ"],
+  };
+  const briefs = window.punjabNewsBriefs || [];
+  let category = "all";
+  let filterSignature;
+  const filters = limit === 0 ? document.createElement("div") : null;
+  if (filters) {
+    filters.className = "news-filters";
+    filters.setAttribute("role", "group");
+    filters.setAttribute("aria-label", label("News topics", "ਖ਼ਬਰਾਂ ਦੇ ਵਿਸ਼ੇ"));
+    list.before(filters);
+  }
   let feed;
   let busy = false;
   let failed = false;
@@ -23,6 +42,68 @@
     if (className) node.className = className;
     return node;
   }
+  function itemCategory(item) {
+    if (categories[item.category]) return item.category;
+    if (item.kind === "research") return "research";
+    return item.seats?.length ? "elections" : "government";
+  }
+
+  function shortSummary(value) {
+    const words = value.trim().split(/\s+/u).slice(0, 80).join(" ");
+    if (words.length <= 360 && words === value.trim()) return words;
+    const clipped = words.slice(0, 359);
+    const breakAt = clipped.lastIndexOf(" ");
+    return (words.length > 359 && breakAt > 0 ? clipped.slice(0, breakAt) : clipped) + "…";
+  }
+
+  function addImage(card, item) {
+    if (item.image !== "village") return;
+    const figure = document.createElement("figure");
+    const photo = document.createElement("img");
+    photo.src = new URL("assets/punjab-village.jpg", new URL(panel.dataset.newsFeed, document.baseURI)).href;
+    photo.alt = label("A farmer in a Punjab field", "ਪੰਜਾਬ ਦੇ ਖੇਤ ਵਿੱਚ ਕਿਸਾਨ");
+    photo.width = 780;
+    photo.height = 543;
+    photo.loading = "lazy";
+    const caption = element("figcaption", label("Archive photo, 2011 · ", "ਪੁਰਾਲੇਖ ਤਸਵੀਰ, 2011 · "));
+    const author = element("a", "EcoSikh");
+    author.href = "https://commons.wikimedia.org/wiki/File:Punjab_village_scene!_(5712375727).jpg";
+    const license = element("a", "CC BY 2.0");
+    license.href = "https://creativecommons.org/licenses/by/2.0/";
+    caption.append(author, " · ", license, label(" · Resized and cropped", " · ਆਕਾਰ ਬਦਲਿਆ ਤੇ ਕੱਟਿਆ"));
+    figure.append(photo, caption);
+    card.append(figure);
+  }
+
+  function updateFilters(items) {
+    if (!filters) return;
+    const counts = new Map([["all",items.length]]);
+    for (const item of items) {
+      const key = itemCategory(item);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    if (!counts.has(category)) category = "all";
+    const signature = JSON.stringify([...counts]);
+    if (signature !== filterSignature) {
+      filters.replaceChildren();
+      for (const [key,count] of counts) {
+        const topic = key === "all" ? label("All", "ਸਾਰੀਆਂ") : categories[key][lang];
+        const button = element("button", topic + " · " + count);
+        button.type = "button";
+        button.dataset.category = key;
+        button.addEventListener("click", () => {
+          category = key;
+          render();
+        });
+        filters.append(button);
+      }
+      filterSignature = signature;
+    }
+    for (const button of filters.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.category === category));
+    }
+  }
+
   function render() {
     const messages = [];
     if (navigator.onLine === false) messages.push(label("Offline", "ਇੰਟਰਨੈੱਟ ਬੰਦ ਹੈ"));
@@ -34,14 +115,21 @@
       const unavailable = feed.sources.filter(source => !source.ok);
       if (unavailable.length) messages.push(label("Unavailable at last check", "ਆਖ਼ਰੀ ਜਾਂਚ ਵੇਲੇ ਅਣਉਪਲਬਧ") + " · " + unavailable.map(s => s.name).join(", "));
     } else if (!failed) messages.push(label("Awaiting the first source check.", "ਸਰੋਤਾਂ ਦੀ ਪਹਿਲੀ ਜਾਂਚ ਦੀ ਉਡੀਕ ਹੈ।"));
-    const items = (feed?.items || []).filter(item =>
+    const seen = new Set();
+    const items = [...briefs, ...(feed?.items || [])].filter(item =>
       ["official", "approved", "research"].includes(item.kind) && item.title?.[lang] && item.summary?.[lang] &&
       item.sources?.some(source => /^https?:\/\//i.test(source.url)) && Number.isFinite(Date.parse(item.date))
-    ).sort((a, b) => b.date.localeCompare(a.date));
+    ).filter(item => {
+      const key = item.sources.find(source => /^https?:\/\//i.test(source.url)).url;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).sort((a, b) => b.date.localeCompare(a.date));
+    updateFilters(items);
     if (!items.length && feed) messages.push(label("No updates available for this edition.", "ਇਸ ਐਡੀਸ਼ਨ ਲਈ ਕੋਈ ਅਪਡੇਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।"));
     const nextStatus = messages.join(" · ");
     if (status.textContent !== nextStatus) status.textContent = nextStatus;
-    const visible = limit > 0 ? items.slice(0, limit) : items;
+    const visible = limit > 0 ? items.slice(0, limit) : items.filter(item => category === "all" || itemCategory(item) === category);
     const signature = JSON.stringify(visible);
     if (previousRender === signature) return;
     previousRender = signature;
@@ -49,9 +137,10 @@
     for (const item of visible) {
       const card = document.createElement("div");
       const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : item.kind === "research" ? label("Research record", "ਖੋਜ ਰਿਕਾਰਡ") : label("Editorially approved", "ਸੰਪਾਦਕ ਵੱਲੋਂ ਪ੍ਰਵਾਨਿਤ");
-      card.append(element("p", type + " · " + storyDate.format(Date.parse(item.date)), "news-meta"),
-        element("h3", item.title[lang]), element("p", item.summary[lang]));
-      const sources = element("p", label("Sources · ", "ਸਰੋਤ · "), "news-meta");
+      addImage(card, item);
+      card.append(element("p", categories[itemCategory(item)][lang] + " · " + storyDate.format(Date.parse(item.date)), "news-meta"),
+        element("h3", item.title[lang]), element("p", shortSummary(item.summary[lang])));
+      const sources = element("p", type + " · " + label("Sources · ", "ਸਰੋਤ · "), "news-meta");
       let count = 0;
       for (const source of item.sources) {
         if (!/^https?:\/\//i.test(source.url)) continue;
@@ -103,6 +192,7 @@
     script.onerror = () => finish(true);
     document.head.append(script);
   }
+  if (briefs.length) render();
   refresh();
   window.setInterval(refresh, 60000);
   window.addEventListener("online", refresh);

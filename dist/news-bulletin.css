@@ -5,3 +5,13 @@
 .news-list > div { border-inline-start:.2rem solid #bc9253; padding-inline-start:.9rem; overflow-wrap:anywhere; }
 .news-list h3 { font:700 1.2rem/1.35 Georgia,serif; margin:.4rem 0; }
 .news-list p { margin:.35rem 0; }
+
+.news-filters {display:flex;flex-wrap:wrap;gap:.5rem;margin:.85rem 0 1rem}
+.news-filters button {min-height:44px;padding:.45rem .75rem;border:1px solid #a8bdb1;border-radius:2rem;background:#fffefa;color:#17382e;font:inherit;cursor:pointer}
+.news-filters button[aria-pressed="true"] {background:#17382e;color:white;border-color:#17382e}
+.news-list > div {background:#fffefa;padding:.9rem 1rem;border-radius:.2rem}
+.news-list figure {margin:0 0 .85rem}
+.news-list figure img {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.15rem}
+.news-list figcaption {color:#445c51;font-size:.76rem;margin:.35rem 0}
+.news-list figcaption a {color:inherit}
+.today-spread .news-list {grid-template-columns:1fr}

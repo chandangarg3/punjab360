@@ -41,8 +41,6 @@ html[lang=pa] main :is(h1,h2,h3) { font-family:var(--sans); letter-spacing:norma
 .today-features p { margin:.6rem 0; }
 @media(max-width:640px){.today-features {grid-template-columns:1fr;} }
 @media(max-width:640px) {
-  .news-bulletin[data-limit="3"] .news-list > div:nth-child(n+3),
-  .news-bulletin[data-limit="3"] .news-list > div > p:nth-of-type(2) { display:none; }
   .news-bulletin[data-limit="3"] .news-list { gap:.6rem; }
   .news-bulletin[data-limit="3"] .news-meta { font-size:.8rem; }
 }
