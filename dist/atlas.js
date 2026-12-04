@@ -41,7 +41,9 @@
     box=[box[0]+(box[2]-w)/2,box[1]+(box[3]-h)/2,w,h]; view();
   }
   function districtName(s){return s.district.replace('Sahibzada Ajit Singh Nag*','SAS Nagar');}
-  function regionName(s){return regions[s.region] ? local(regions[s.region]) : uncertain;}
+  function regionName(s){
+    if(s.region==="malwa" && s.puadh_place) return t("Malwa · local Puadh association","ਮਾਲਵਾ · ਪੁਆਧ ਨਾਲ ਵੀ ਸਬੰਧ");
+    return regions[s.region] ? local(regions[s.region]) : uncertain;}
   function stats(s) {
     const past=s?.history?.[mode];
     if (!s && (mode === '2012' || mode === '2017')) {
