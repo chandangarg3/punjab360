@@ -16,7 +16,7 @@ The project began as an effort to make information about Punjab easier to find a
 - **Election Intelligence Centre** includes an interactive atlas, constituency pages for all 117 Assembly seats and election results. Boundary vintage and regional overlaps are disclosed.
 - **Know Your Politician** provides searchable candidate and politician records with dated source references. Profile detail and current representation require ongoing verification.
 - **Punjab in Numbers**, **Punjab Through Time**, **Punjab Explained** and the **Voter Help Centre** provide statistics, historical context, issue research and voting guidance.
-- **Punjab360 Live** has a local source-monitoring and editorial-review workflow. The deployed static website shows a snapshot. Continuous cloud ingestion, model-assisted synthesis and automated publication are not active.
+- **Punjab360 Live** has a local pilot with source monitoring, candidate event matching and a private editorial studio. The public website serves a reviewed snapshot. Scheduled cloud monitoring and model-assisted synthesis remain planned.
 - **Accountability tools**, including legislative activity, expenditure and manifesto tracking, remain in development. The project does not provide political endorsements or candidate scores.
 
 The site is under development. Some briefings await editorial approval, and coverage, freshness, translations and source rights vary by subject.
@@ -43,6 +43,8 @@ Open http://127.0.0.1:8000. Run checks with:
     python -B tests/smoke.py
     python -B -m unittest discover -s tests
     node tests/search.cjs
+
+The local pilot instructions are in newsroom/README.md in the source project. The pilot keeps evidence, drafts, decisions and image licensing records in the private workspace.
 
 The source project includes research intake instructions in research/README.md, the backlog in docs/BACKLOG.md, source notes in docs/SOURCES.md, and operating instructions in AGENTS.md.
 
