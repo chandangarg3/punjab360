@@ -97,3 +97,4 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 
 .issue-chart{margin:1.5rem 0;padding:1.1rem;background:#f3f0e6;color:#203c31;border-inline-start:3px solid #a6823f}
 .issue-chart figcaption{font-weight:700}.issue-chart ul{padding:0;list-style:none}.issue-chart li{display:grid;grid-template-columns:minmax(5em,1fr) minmax(3em,2fr) auto;align-items:center;gap:.6em;margin:.65em 0;font-variant-numeric:tabular-nums}.issue-chart meter{width:100%;height:1rem;accent-color:#346b54}
+#people-table tr[hidden]{display:none}.directory-actions{display:flex;gap:.75rem;margin:1rem 0}.directory-actions button{padding:.65rem 1rem;font:inherit;cursor:pointer}
