@@ -111,7 +111,7 @@
     for(const s of seats)paths.get(s.n).style.fill=paint(s);
     districtWash.style.display=mode==='districts'?'':'none';
     districtLabels.style.display=mode==='districts'?'':'none';townsLayer.style.display=mode==='districts'?'none':'';
-    const entries=mode==='regions'?[...Object.values(regions).map(v=>[local(v),v[2]]),[uncertain,'repeating-linear-gradient(125deg,#f4e4bb 0 4px,#987598 4px 6px)']]:(mode==='party'||mode==='2012'||mode==='2017')?Array.from(new Set(seats.map(s=>s.history[mode]?.party||s.party))).map(p=>[p,colors[p]||neutral]):mode==='reservation'?[['SC','#73669d'],['GEN','#d3dbd4']]:mode==='districts'?[[t('District colours follow the 23 district boundaries','ਰੰਗ 23 ਜ਼ਿਲ੍ਹਿਆਂ ਦੀਆਂ ਹੱਦਾਂ ਦਰਸਾਉਂਦੇ ਹਨ'),'#42594e']]:shades.map((c,i)=>[(['< '+bins[0],bins[0]+'–<'+bins[1],bins[1]+'–<'+bins[2],bins[2]+'+'][i])+(mode==='turnout'?'%':''),c]);
+    const entries=mode==='regions'?[...Object.values(regions).map(v=>[local(v),v[2]]),...seats.some(s=>!regions[s.region])?[[uncertain,'repeating-linear-gradient(125deg,#f4e4bb 0 4px,#987598 4px 6px)']]:[]]:(mode==='party'||mode==='2012'||mode==='2017')?Array.from(new Set(seats.map(s=>s.history[mode]?.party||s.party))).map(p=>[p,colors[p]||neutral]):mode==='reservation'?[['SC','#73669d'],['GEN','#d3dbd4']]:mode==='districts'?[[t('District colours follow the 23 district boundaries','ਰੰਗ 23 ਜ਼ਿਲ੍ਹਿਆਂ ਦੀਆਂ ਹੱਦਾਂ ਦਰਸਾਉਂਦੇ ਹਨ'),'#42594e']]:shades.map((c,i)=>[(['< '+bins[0],bins[0]+'–<'+bins[1],bins[1]+'–<'+bins[2],bins[2]+'+'][i])+(mode==='turnout'?'%':''),c]);
     $('atlas-legend').innerHTML=entries.map(([label,c])=>'<span><i style="--swatch:'+c+'"></i>'+esc(label)+'</span>').join('');
   }
   const input=$('atlas-search'), matches=$('atlas-matches');
