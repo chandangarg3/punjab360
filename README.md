@@ -1,0 +1,62 @@
+# Punjab360
+
+*Understanding Punjab. Beyond the Headlines.*
+
+Punjab360 is an independent English and Punjabi public information platform about Punjab, India. It brings together electoral records, governance, historical research, public issues and data visualisation.
+
+**Website:** [punjab360.cg1.workers.dev](https://punjab360.cg1.workers.dev/)
+
+## Origin and vision
+
+The project began as an effort to make information about Punjab easier to find and understand. The 2027 Assembly elections are an initial focus. Its longer-term ambition is a public resource for citizens, researchers, journalists, students and the Punjabi diaspora.
+
+## Products and current status
+
+- **Punjab Today** brings together issue indicators, explainers and a sourced news snapshot.
+- **Election Intelligence Centre** includes an interactive atlas, constituency pages for all 117 Assembly seats and election results. Boundary vintage and regional overlaps are disclosed.
+- **Know Your Politician** provides searchable candidate and politician records with dated source references. Profile detail and current representation require ongoing verification.
+- **Punjab in Numbers**, **Punjab Through Time**, **Punjab Explained** and the **Voter Help Centre** provide statistics, historical context, issue research and voting guidance.
+- **Punjab360 Live** has a local source-monitoring and editorial-review workflow. The deployed static website shows a snapshot. Continuous cloud ingestion, model-assisted synthesis and automated publication are not active.
+- **Accountability tools**, including legislative activity, expenditure and manifesto tracking, remain in development. The project does not provide political endorsements or candidate scores.
+
+The site is under development. Some briefings await editorial approval, and coverage, freshness, translations and source rights vary by subject.
+
+## Principles
+
+Punjab360 aims for political independence, neutral reporting, evidence-based information, transparent sourcing and human editorial oversight. It supports English and Punjabi, respects privacy and intellectual property, and presents information without recommending political choices.
+
+## Technology and architecture
+
+The source project uses Python and standard-library tooling to build static HTML, CSS, JavaScript, SVG maps and data visualisations. A local Python and SQLite newsroom monitors permitted sources and keeps editorial review records. Research intake accepts CSV and JSON. The provider interface is an offline design; paid AI services are not enabled.
+
+The approved static release is held in a separate private GitHub repository and deployed through Cloudflare Workers Static Assets. The release contains reviewed website assets rather than the full local source history, private drafts, restricted datasets or editorial administration. The website asks search engines not to index it. The source project and release repository have separate Git histories.
+
+## Setup and checks
+
+For the **local source project**, run from its root:
+
+    python -B build.py
+    python -B -m http.server 8000 --bind 127.0.0.1 --directory dist
+
+Open http://127.0.0.1:8000. Run checks with:
+
+    python -B tests/smoke.py
+    python -B -m unittest discover -s tests
+    node tests/search.cjs
+
+The source project includes research intake instructions in research/README.md, the backlog in docs/BACKLOG.md, source notes in docs/SOURCES.md, and operating instructions in AGENTS.md.
+
+For the **GitHub static release repository**, serve the committed dist/ directory and verify its inventory and links:
+
+    python -B verify_release.py
+    python -B -m http.server 8000 --bind 127.0.0.1 --directory dist
+
+Building the website or running the local newsroom requires the separately maintained source project.
+
+## Licensing and sources
+
+No project-wide software or content licence is currently specified. Third-party data, maps and images have their own terms and attributions. The review release uses TCPD election data under attributed noncommercial terms, includes separately attributed OpenStreetMap district data, and credits applicable image licences beside photographs. Review the individual sources and reuse terms before redistribution or commercial use.
+
+---
+
+**One Punjab. Multiple perspectives. A commitment to evidence.**
