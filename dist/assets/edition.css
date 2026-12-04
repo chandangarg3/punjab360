@@ -1,0 +1,99 @@
+/* Editorial surfaces shared by the front page, records and research editions. */
+body { background:#f6f4ed; color:#1d3028; }
+main.wrap,body>main#main { padding-block:clamp(1.25rem,3vw,2.6rem); }
+main>h1 { max-width:32ch; text-wrap:balance; color:#14382e; }
+main h2 { color:#234b3b; text-wrap:balance; }
+.p360-rail { background:#102e26; }
+.p360-logo img { width:clamp(9rem,16vw,14rem); }
+.today-spread { display:grid; grid-template-columns:minmax(0,2.4fr) minmax(16rem,1fr); align-items:start; gap:clamp(1rem,2.4vw,2.4rem); border-top:3px solid var(--forest); margin-bottom:1.75rem; }
+.today-spread .coverage,.today-spread .today-features { margin:0;padding:1rem 0 0;border:0; }
+.today-spread .issue-cards,.today-spread .today-features { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap:1.15rem; }
+.today-spread figure img { aspect-ratio:4/3!important; max-height:19rem; object-fit:cover; }
+.today-spread figcaption { line-height:1.4; font-size:.78rem; }
+.today-spread .news-bulletin { background:#fffefa;border:1px solid #cbd6cb;border-top:4px solid #b6954f;padding:1rem;margin:1rem 0 0; }
+.today-spread .news-list { display:block; }
+.today-spread .news-list>div { border:0;border-top:1px solid #d3dbd0;padding:.65rem 0; }
+.today-spread .news-list .news-meta { font-size:.79rem; }
+.seat-locator { float:right;width:min(34%,23rem);margin:0 0 1.25rem 1.25rem;background:#edf2e9;border:1px solid #c2d0bd;border-radius:.4rem;padding:.75rem; }
+.seat-locator>a { display:flex;align-items:center;gap:.75rem;text-decoration:none;color:var(--forest); }
+.seat-locator strong,.seat-locator small,.seat-locator a span span { display:block; }
+.seat-locator strong { font:700 1.45rem/1.3 var(--serif);margin:.25rem 0; }
+.locator-shape { width:45%;max-width:9rem;flex:none;background:url("../locators/punjab.svg") center/contain no-repeat; }
+.locator-shape img {display:block;width:100%;height:auto;}
+.seat-locator>small { border-top:1px solid #bacab7;margin-top:.45rem;padding-top:.4rem;font-size:.75rem; }
+#contest-comparison,.related { clear:both; }
+main dl { display:grid;grid-template-columns:minmax(6.5rem,1fr) minmax(7rem,1.5fr);max-width:42rem;margin:.8rem 0 1.4rem;background:#fffcf5;border-top:2px solid #b89b5b;}
+main dl dt,main dl dd {padding:.5rem .7rem;margin:0;border-bottom:1px solid #e0e3d8;}
+main dl dd {font-weight:650;font-variant-numeric:tabular-nums;}
+main table {background:#fffef9;}
+main thead th {background:#dfebdf;color:#193e2e;}
+main tbody tr:nth-child(even) {background:#f0f3eb;}
+main td,main th {font-variant-numeric:tabular-nums;}
+.profile-comparison { max-width:41rem; margin:1rem 0; padding:1rem; background:#e6eee5; border-inline-start:3px solid #387058; }
+.profile-comparison figcaption {font-weight:700;color:#244635;margin:0 0 .65rem;}
+.profile-comparison .comparison-line {display:grid;grid-template-columns:minmax(6rem,1.5fr) minmax(4rem,1fr) 4.5rem;gap:.65rem;align-items:center;margin:.5rem 0;}
+.profile-comparison .vote-share-track {width:100%;height:.6rem;max-width:none;background:#c6d7c8;}
+.profile-comparison b {text-align:right;font-variant-numeric:tabular-nums;}
+.profile-comparison .comparison-line:last-child i {background:#79652c;}
+.issue-photo {float:right;width:min(42%,28rem);margin:.25rem 0 1.3rem 1.5rem;}
+.issue-photo img {width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;}
+.issue-photo figcaption {font-size:.8rem;color:var(--muted);line-height:1.45;}
+.research-timeline li {position:relative;background:#fffcf5;margin-bottom:.45rem;padding:.75rem 1.2rem;}
+.research-timeline li::before {content:"";position:absolute;width:.6rem;height:.6rem;background:var(--forest);border:2px solid var(--ivory);border-radius:50%;left:-.43rem;top:1.2rem;}
+main[data-page="voter-checklist"]>h2 {border-top:1px solid #bdcbbf;padding-top:1rem;}
+main details>summary {cursor:pointer;}
+footer {clear:both;}
+@media(max-width:820px) {
+ .today-spread {grid-template-columns:1fr;}
+ .today-spread .news-bulletin {margin:0;}
+ .today-spread .news-list {display:grid;}
+}
+@media(max-width:600px) {
+ .today-spread .issue-cards,.today-spread .today-features {grid-template-columns:1fr;}
+ .today-spread figure img {aspect-ratio:16/9!important;}
+ .seat-locator,.issue-photo {float:none;width:auto;margin:.65rem 0 1rem;}
+ .locator-shape {width:5.5rem;}
+ .profile-comparison .comparison-line {font-size:.9rem;gap:.35rem;}
+}
+.voter-path ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;padding:0;margin:1rem 0;list-style:none;counter-reset:voter;}
+.voter-path li {counter-increment:voter;display:flex;align-items:center;gap:.65rem;padding:.8rem;background:#e4eee6;border-top:2px solid #42735b;}
+.voter-path li::before {content:counter(voter);font:700 1.3rem var(--serif);color:#365845;}
+main[data-page="newsroom"] .news-list>div {border-inline-start:0;border-top:3px solid #bf9f58;background:#fffdf6;padding:1rem;}
+main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
+.p360-links a::before {content:"";flex:none;width:1.05rem;height:1.05rem;background:currentColor;mask:var(--nav-icon) center/contain no-repeat;margin-right:.4rem;}
+.p360-links a:nth-child(1){--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M3%204h18v16H3z%20M6%208h12%20M6%2012h5%20M14%2012h4%20M6%2016h12%22/%3E%3C/svg%3E");}
+.p360-links a:nth-child(2){--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M2%205l6-2%208%203%206-2v15l-6%202-8-3-6%202z%20M8%203v15%20M16%206v15%22/%3E%3C/svg%3E");}
+.p360-links a:nth-child(3){--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M16%2020H3v-2c0-7%2013-7%2013%200z%20M13%207a3.5%203.5%200%201%201-7%200%203.5%203.5%200%200%201%207%200z%20M17%205c4%200%204%206%200%206%20M18%2014c3%200%204%202%204%205%22/%3E%3C/svg%3E");}
+.p360-links a:nth-child(4){--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M3%203v18h18%20M7%2017v-5%20M12%2017V7%20M17%2017V4%22/%3E%3C/svg%3E");}
+.p360-links a:nth-child(5){--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M4%2012h16%20M7%205v7%20M12%2012v7%20M17%205v7%20M5%205h4%20M10%2019h4%20M15%205h4%22/%3E%3C/svg%3E");}
+.p360-links a:nth-child(6){--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20d%3D%22M3%2012h18v8H3z%20M8%2012l-3-5%208-5%205%208-3%202%20M8%2016h8%22/%3E%3C/svg%3E");}
+.field-chart {max-width:50rem;background:#eef2e7;padding:1rem 1.2rem;margin:1rem 0 1.5rem;border-left:3px solid var(--gold);}
+.field-chart figcaption {font:700 1.45rem/1.3 var(--serif);color:var(--forest);}
+.field-chart p {margin:.35rem 0 .8rem;font-size:.9rem;}
+.field-chart ul {list-style:none;padding:0;margin:0;}
+.field-chart li {display:grid;grid-template-columns:3rem 1fr 2rem;gap:.7rem;align-items:center;margin:.45rem 0;}
+.field-chart li>span:last-child {text-align:right;font-variant-numeric:tabular-nums;}
+.field-units {display:flex;flex-wrap:wrap;gap:2px;}
+.field-units i {display:block;width:.39rem;height:.58rem;background:#3f705a;}
+@media(max-width:640px){
+ .p360-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 .3rem;}
+ .p360-links a {line-height:1.25;font-size:.78rem;padding:.2rem .05rem;}
+ .p360-links a::before {width:.84rem;height:.84rem;margin-right:.26rem;}
+}
+.district-shape {background-image:url("../locators/districts.svg");}
+.atlas-invite {display:flow-root;background:#e7eee4;border-block:1px solid #c2d0bf;padding:1rem 1.25rem;margin:1.3rem 0;}
+.atlas-invite img {float:right;width:clamp(6rem,18vw,10rem);height:auto;margin:0 0 .35rem .8rem;}
+.atlas-invite .map-credit {font-size:.77rem;color:var(--muted);}
+.issue-watch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.5rem 0 1rem;background:#f0ece1;border-block:1px solid #d4cbb5;}
+.issue-signal{position:relative;display:grid;align-content:start;gap:.15rem;padding:.6rem .8rem;color:#203c31;text-decoration:none;border-inline-start:3px solid #b98c43;}
+.issue-signal:hover,.issue-signal:focus-visible{background:#fffdf6;}
+.issue-signal>span:first-child{font-size:.83rem;font-weight:650;}
+.issue-signal strong{font:700 1.45rem/1.15 Georgia,"Nirmala UI",serif;}
+.issue-signal strong small,.issue-signal em{font:normal .76rem/1.35 var(--sans);}
+.pressure-track{height:4px;width:min(100%,8rem);background:#d4ccbc;position:relative;margin:.15rem 0;}
+.pressure-track i{display:block;width:78.18%;background:#985022;height:100%;}
+.pressure-track::after{content:"";position:absolute;left:50%;height:8px;top:-2px;border-left:2px solid #203c31;}
+@media(max-width:560px){.issue-signal{padding:.35rem .3rem;border-inline-start-width:2px}.issue-signal>span:first-child,.issue-signal em{font-size:.7rem}.issue-signal strong{font-size:1.1rem}.issue-signal strong small{display:block}}
+
+.issue-chart{margin:1.5rem 0;padding:1.1rem;background:#f3f0e6;color:#203c31;border-inline-start:3px solid #a6823f}
+.issue-chart figcaption{font-weight:700}.issue-chart ul{padding:0;list-style:none}.issue-chart li{display:grid;grid-template-columns:minmax(5em,1fr) minmax(3em,2fr) auto;align-items:center;gap:.6em;margin:.65em 0;font-variant-numeric:tabular-nums}.issue-chart meter{width:100%;height:1rem;accent-color:#346b54}

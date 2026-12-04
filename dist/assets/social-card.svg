@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Punjab360, Punjab Today">
+  <rect width="1200" height="630" fill="#14382E"/>
+  <svg x="72" y="60" width="96" height="96" viewBox="0 0 56 56" role="img" aria-label="Punjab360">
+  <rect width="56" height="56" rx="9" fill="#14382E"/>
+  <g fill="none" stroke="#F7F5EF" stroke-width="3.1" stroke-linecap="round">
+    <path d="M9 16h13q6 0 10-5t14-5M9 22h13q7 0 12-6t13-5M9 28h13q9 0 14-7t11-5M9 34h13q10 0 16-8t9-5M9 40h13q12 0 18-9t7-5"/>
+  </g><path d="M9 46h16" fill="none" stroke="#C9A34E" stroke-width="3.1" stroke-linecap="round"/>
+</svg>
+
+  <text x="190" y="128" fill="#F7F5EF" font-family="Georgia, serif" font-size="67" font-weight="bold">Punjab<tspan fill="#E0BF72">360</tspan></text>
+  <path d="M72 197h1056" stroke="#739484"/>
+  <text x="72" y="369" fill="#F7F5EF" font-family="Georgia,serif" font-size="109">Punjab Today</text>
+  <text x="77" y="464" fill="#E0BF72" font-family="Nirmala UI,sans-serif" font-size="60">ਪੰਜਾਬ ਅੱਜ</text>
+  <path d="M73 553h1055" stroke="#C9A34E" stroke-width="4"/>
+</svg>
