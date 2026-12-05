@@ -175,12 +175,15 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .up-facts a { text-decoration:none;border-block-end:2px solid #bf9350; }
 .up-facts strong { display:block;font:700 clamp(1.35rem,4vw,2.2rem)/1.2 Georgia,serif; }
 .up-facts span { font-size:.85rem; }
-.up-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
+.up-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.up-cards a:last-child { grid-column:span 3; }
 .up-cards a { display:flex;flex-direction:column;text-decoration:none;border-block-start:3px solid #b78a46; }
 .up-cards h3 { margin:.25rem 0 .4rem;font:700 1.25rem/1.3 Georgia,"Nirmala UI",serif; }
 .up-cards p { margin:0 0 .4rem;color:#334b40; }
 .up-cards span { margin-block-start:auto; }
 .up-cards a:hover,.up-facts a:hover,.up-regions a:hover,.up-chapters a:hover { background:#f5ebd2; }
+.up-orientation { display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1.5rem;margin:2rem 0;background:#e8eee5;padding:1.2rem; }
+.up-orientation img { max-height:18rem;object-fit:cover;object-position:center 40%; }
 .up-jurisdictions { margin:1rem 0; }
 .up-jurisdictions div { min-width:0;padding:.8rem;background:#e8eee5;border-inline-start:3px solid #557460; }
 .up-jurisdictions dt { font-weight:750; }
@@ -222,7 +225,7 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .up-related { border-block-start:1px solid #cec4a8;padding-block:.8rem; }
 .up-demographic-hero { display:grid;grid-template-columns:minmax(12rem,.8fr) minmax(0,1.2fr);gap:clamp(1rem,3vw,2rem);padding:1rem;background:#e8eee5;margin-block:1.25rem; }
 .up-demographic-no-photo { grid-template-columns:minmax(0,1fr); }
-.up-landscape { background:linear-gradient(90deg,rgba(239,244,235,.96),rgba(239,244,235,.84)),url("punjab-morning-2022.jpg") center 46%/cover no-repeat; }
+.up-landscape { background:linear-gradient(90deg,rgba(239,244,235,.94),rgba(239,244,235,.69)),url("punjab-morning-2022.jpg") center 46%/cover no-repeat; }
 .up-demographic-hero h2 { margin:.3rem 0 .85rem; }
 .up-demographic-hero .up-image img { max-height:29rem;object-fit:contain; }
 .up-demographic-facts,.up-demographic-charts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem; }
@@ -240,6 +243,24 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .up-age-stack i:nth-child(3) { background:#bb8847; }
 figure:has(> img) > figcaption,.today-spread figure:has(img) > figcaption,.news-list figure figcaption { font:400 .68rem/1.4 var(--sans);color:#53665b;margin-top:.3rem; }
 .up-demographic-hero .up-image img { width:100%;max-height:none;aspect-ratio:4/3;object-fit:cover; }
+.up-institutions { display:block;margin:1.4rem 0; }
+.up-institutions ol { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:.7rem;margin:0;padding:0; }
+.up-institutions li { background:#e8eee5;border-top:3px solid #577864; }
+.up-institutions li a { display:block;height:100%;padding:.85rem;text-decoration:none; }
+.up-institutions strong,.up-institutions span { display:block; }
+.up-institutions span { font-size:.9rem;margin-top:.4rem;color:#334b40; }
+.up-government-visual { align-items:stretch;margin:1.4rem 0; }
+.up-government-visual .up-image img { width:100%;height:auto;max-height:22rem;object-fit:cover; }
+.up-fact-note { padding:clamp(1rem,3vw,2rem);background:#e5eee5;border-left:3px solid #b98c43; }
+.up-fact-note strong { font:700 1.55rem/1.25 Georgia,serif;color:#234b3b; }
+.up-figure-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.5rem 0; }
+.up-challenge-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem; }
+.up-challenge-grid article { border:0;border-top:3px solid #b98c43;background:#f0eee4;border-radius:0;padding:1rem; }
+.up-challenge-grid strong { display:block;color:#164633;font:700 clamp(1.7rem,3vw,2.5rem)/1.1 Georgia,serif; }
+.up-challenge-grid h3 { margin:.5rem 0 .3rem;font-size:1.05rem; }
+.up-challenge-grid p { margin:.25rem 0;font-size:.9rem; }
+.up-outlook-water { margin:1.4rem 0; }
+@media(max-width:800px) { .up-institutions ol,.up-challenge-grid,.up-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .up-cards a:last-child { grid-column:span 2; } }
 @media(max-width:670px) {
   .up-split,.up-map-grid { grid-template-columns:1fr; }
   .up-facts,.up-regions { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -249,4 +270,7 @@ figure:has(> img) > figcaption,.today-spread figure:has(img) > figcaption,.news-
   .up-demographic-hero,.up-demographic-charts,.up-demographic-gallery { grid-template-columns:1fr; }
   .up-demographic-hero .up-image { order:1; }
   .up-demographic-hero .up-image img { max-height:19rem; }
+  .up-figure-grid { grid-template-columns:1fr; }
+  .up-orientation { grid-template-columns:1fr; }
 }
+@media(max-width:400px) { .up-institutions ol,.up-challenge-grid { grid-template-columns:1fr; } }
