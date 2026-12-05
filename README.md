@@ -30,7 +30,7 @@ Punjab360 aims for political independence, neutral reporting, evidence-based inf
 
 The source project uses Python and standard-library tooling to build static HTML, CSS, JavaScript, SVG maps and data visualisations. A local Python and SQLite newsroom monitors permitted sources and keeps editorial review records. Research intake accepts CSV and JSON. The provider interface is an offline design; paid AI services are not enabled.
 
-The approved static release is held in a separate private GitHub repository and deployed through Cloudflare Workers Static Assets. The release contains reviewed website assets rather than the full local source history, private drafts, restricted datasets or editorial administration. The website asks search engines not to index it. The source project and release repository have separate Git histories.
+The approved static release is held in a separate private GitHub repository and deployed through Cloudflare Workers Static Assets. The release contains reviewed website assets rather than the full local source history, private drafts, restricted datasets or editorial administration. A reviewed list of public pages is eligible for search indexing, with other pages excluded. The source project and release repository have separate Git histories.
 
 ## Setup and checks
 

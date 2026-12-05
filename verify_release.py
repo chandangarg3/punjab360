@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 from urllib.parse import unquote,urlsplit
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
 
@@ -29,6 +30,7 @@ class References:
 
 def verify(root):
     output = root/"dist"
+    indexable = set(json.loads((root/"indexable.json").read_text(encoding="utf8")))
     expected = json.loads((root/"release.json").read_text(encoding="utf8"))["files"]
     actual = {}
     pages = {}
@@ -41,13 +43,25 @@ def verify(root):
         actual[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         if path.suffix==".html":
             html = path.read_text(encoding="utf8")
-            if 'name="robots" content="noindex, nofollow"' not in html:
-                raise ValueError(f"Missing preview controls on {name}")
+            noindex = 'name="robots" content="noindex, nofollow"' in html
+            if noindex == (name in indexable):
+                raise ValueError(f"Unexpected indexing policy on {name}")
+            if name in indexable and ('rel="canonical"' not in html or 'hreflang="en"' not in html or 'hreflang="pa"' not in html):
+                raise ValueError(f"Missing search metadata on {name}")
             parsed = References()
             parsed.feed(html)
             pages[name] = parsed
     if actual!=expected or not {"index.html","pa/index.html","404.html","_headers","robots.txt"} <= actual.keys():
         raise ValueError("Static release differs from reviewed inventory")
+    if not indexable <= actual.keys():
+        raise ValueError("An indexable page is missing")
+    site = 'https://punjab360.cg1.workers.dev/'
+    sitemap = ET.parse(output/'sitemap.xml').getroot()
+    urls = {node.text for node in sitemap.findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
+    if urls != {site if name == 'index.html' else site + name for name in indexable}:
+        raise ValueError('Sitemap differs from the indexable page list')
+    if 'X-Robots-Tag: noindex' in (output/'_headers').read_text(encoding='utf8'):
+        raise ValueError('A global noindex header would block approved pages')
     forbidden = {"editorial","newsroom-local","content","data","design-review",".git","functions"}
     if (root/"functions").exists() or any(Path(n).parts[0] in forbidden or n.startswith("_worker.js") for n in actual):
         raise ValueError("Private or executable content in public inventory")

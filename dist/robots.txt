@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://punjab360.cg1.workers.dev/sitemap.xml
