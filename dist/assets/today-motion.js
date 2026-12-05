@@ -16,32 +16,41 @@
   mast.addEventListener('pointerleave', centre);
   motion.addEventListener('change', centre);
 
+  const pa = document.documentElement.lang === 'pa';
   const debtCard = document.querySelector('.issue-watch a[href$="state-debt.html"]');
   if (debtCard) {
     const debtNumber = debtCard.querySelector('strong');
     const debtNote = debtCard.querySelector('em');
     const start = Date.parse('2026-03-31T18:30:00Z');
     const end = Date.parse('2027-03-31T18:30:00Z');
+    const startDebt = 407784.13;
+    const endDebt = 447754.78;
+    const increase = endDebt - startDebt;
+    const minutesPerCrore = Math.round((end - start) / (increase * 60_000));
     const format = new Intl.NumberFormat('en-IN', {minimumFractionDigits:3, maximumFractionDigits:3});
     const unit = document.createElement('small');
-    unit.textContent = document.documentElement.lang === 'pa' ? ' ਕਰੋੜ' : ' crore';
+    unit.textContent = pa ? ' ਕਰੋੜ' : ' crore';
     const value = document.createElement('span');
+    const rateNote = document.createElement('em');
+    rateNote.textContent = pa ? `ਲਗਭਗ ਹਰ ${minutesPerCrore} ਮਿੰਟ ਵਿੱਚ ₹1 ਕਰੋੜ ਦਾ ਵਾਧਾ` : `About ₹1 crore more every ${minutesPerCrore} minutes`;
+    debtNote.after(rateNote);
     const renderDebt = () => {
       const now = Date.now();
       if (now < start || now >= end) {
-        value.textContent = '₹4,47,754.78';
-        debtNote.textContent = document.documentElement.lang === 'pa' ? 'ਮਾਰਚ 2027 ਬਜਟ ਅਨੁਮਾਨ' : 'March 2027 budget estimate';
+        value.textContent = '₹' + format.format(endDebt);
+        debtNote.textContent = pa ? 'ਮਾਰਚ 2027 ਬਜਟ ਅਨੁਮਾਨ' : 'March 2027 budget estimate';
+        rateNote.hidden = true;
         return;
       }
       const fraction = (now - start) / (end - start);
-      value.textContent = '₹' + format.format(407784.13 + (447754.78 - 407784.13) * fraction);
-      debtNote.textContent = document.documentElement.lang === 'pa' ? 'ਸਾਲਾਨਾ ਅਨੁਮਾਨਾਂ ਵਿਚਕਾਰ ਮਾਡਲ · ਅਸਲ ਕਰਜ਼ਾ ਨਹੀਂ' : 'Model between annual estimates · not live debt';
+      value.textContent = '₹' + format.format(startDebt + increase * fraction);
+      debtNote.textContent = pa ? 'ਸਾਲਾਨਾ ਅਨੁਮਾਨਾਂ ਵਿਚਕਾਰ ਮਾਡਲ · ਅਸਲ ਕਰਜ਼ਾ ਨਹੀਂ' : 'Model between annual estimates · not live debt';
+      rateNote.hidden = false;
     };
     debtNumber.replaceChildren(value, unit);
     renderDebt();
     setInterval(renderDebt, 1000);
   }
-  const pa = document.documentElement.lang === 'pa';
   const budget = 166711 * 1e7;
   const perSecond = budget / (365 * 24 * 60 * 60);
   const rupees = new Intl.NumberFormat('en-IN', {maximumFractionDigits:0});
