@@ -203,10 +203,29 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .up-copy h2 { margin-bottom:.3rem; }
 .up-copy h2 + p { margin-top:0; }
 .up-related { border-block-start:1px solid #cec4a8;padding-block:.8rem; }
+.up-demographic-hero { display:grid;grid-template-columns:minmax(12rem,.8fr) minmax(0,1.2fr);gap:clamp(1rem,3vw,2rem);padding:1rem;background:#e8eee5;margin-block:1.25rem; }
+.up-demographic-hero h2 { margin:.3rem 0 .85rem; }
+.up-demographic-hero .up-image img { max-height:29rem;object-fit:contain; }
+.up-demographic-facts,.up-demographic-charts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem; }
+.up-demographic-facts>div { min-width:0;background:#fffdf6;border-inline-start:3px solid #a87737;padding:.65rem .8rem; }
+.up-demographic-facts strong { display:block;font:700 clamp(1.55rem,4vw,2.65rem)/1.15 Georgia,serif; }
+.up-demographic-facts small { display:block;margin-top:.35rem; }
+.up-demographic-charts { gap:1rem; }
+.up-demographic-charts .up-chart:nth-child(3n+2) .up-track i { background:#91602d; }
+.up-demographic-gallery { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:1rem;margin:1.5rem 0; }
+.up-demographic-gallery .issue-photo { margin:0; }
+.up-demographic-gallery img { aspect-ratio:7/5;object-fit:contain;background:#eee9dc; }
+.up-age-stack { height:1.4rem;display:flex;overflow:hidden;margin-block:1rem; }
+.up-age-stack i { background:#557460; }
+.up-age-stack i:nth-child(2) { background:#214c3e; }
+.up-age-stack i:nth-child(3) { background:#bb8847; }
 @media(max-width:670px) {
   .up-split,.up-map-grid { grid-template-columns:1fr; }
   .up-facts,.up-regions { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .up-chapters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
   .up-chapters a { align-content:center;min-height:2rem;font-size:.88rem; }
   .up-gallery { grid-template-columns:1fr; }
+  .up-demographic-hero,.up-demographic-charts,.up-demographic-gallery { grid-template-columns:1fr; }
+  .up-demographic-hero .up-image { order:1; }
+  .up-demographic-hero .up-image img { max-height:19rem; }
 }
