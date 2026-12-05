@@ -164,31 +164,33 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 
 .mast-copy .mast-news-link {margin-inline-start:1.25rem;color:#fff9e9}
 @media(max-width:600px){.mast-copy .mast-news-link{margin-inline-start:0;display:flex;width:max-content}}
-.up-intro { display:grid;grid-template-columns:minmax(0,1.5fr) minmax(6rem,.7fr);align-items:center;gap:1.2rem;padding:clamp(1rem,4vw,3rem);background:#17382e;color:#fff8e8;border-block-start:.3rem solid #c49855; }
+.up-intro { display:grid;grid-template-columns:minmax(0,1.5fr) minmax(6rem,.7fr);align-items:center;gap:1.2rem;padding:clamp(1.5rem,4.5vw,3.5rem);background:radial-gradient(ellipse at 85% 35%,#355d49 0%,transparent 46%),linear-gradient(120deg,#102f26,#1d4435);color:#fff8e8;border-block-start:.3rem solid #c49855; }
 .up-intro p { max-width:48ch;margin:.5rem 0 1rem; }
 .up-intro .up-subtitle { font:700 clamp(1.5rem,4vw,2.8rem)/1.15 Georgia,"Nirmala UI",serif;margin:0; }
 .up-intro a { color:#ffe3a2;font-weight:700; }
-.up-intro img { width:100%;max-width:11rem;height:auto;justify-self:center; }
+.up-intro img { width:100%;max-width:11rem;height:auto;justify-self:center;filter:drop-shadow(0 12px 20px rgba(0,0,0,.22)); }
 .up-facts,.up-cards,.up-jurisdictions,.up-gallery,.up-regions { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem; }
 .up-facts { margin:0 0 1.5rem; }
 .up-facts a,.up-cards a,.up-chapters a,.up-regions a { padding:.7rem .85rem;display:block;background:#fffdf6;border:1px solid #d8cdb4; }
 .up-facts a { text-decoration:none;border-block-end:2px solid #bf9350; }
 .up-facts strong { display:block;font:700 clamp(1.35rem,4vw,2.2rem)/1.2 Georgia,serif; }
 .up-facts span { font-size:.85rem; }
-.up-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.up-cards a:last-child { grid-column:span 3; }
-.up-cards a { display:flex;flex-direction:column;text-decoration:none;border-block-start:3px solid #b78a46; }
+.up-cards { grid-template-columns:repeat(12,minmax(0,1fr));gap:.85rem; }
+.up-cards a { grid-column:span 4;display:flex;flex-direction:column;text-decoration:none;border-block-start:3px solid #b78a46;padding:1.15rem 1.2rem;min-width:0; }
+.up-cards a:nth-child(-n+4) { grid-column:span 3; }
 .up-cards h3 { margin:.25rem 0 .4rem;font:700 1.25rem/1.3 Georgia,"Nirmala UI",serif; }
 .up-cards p { margin:0 0 .4rem;color:#334b40; }
-.up-cards span { margin-block-start:auto; }
+.up-cards span { margin-block-start:auto;padding-top:.8rem;color:#9a6d27;font-size:1.15rem; }
 .up-cards a:hover,.up-facts a:hover,.up-regions a:hover,.up-chapters a:hover { background:#f5ebd2; }
-.up-orientation { display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1.5rem;margin:2rem 0;background:#e8eee5;padding:1.2rem; }
+.up-orientation { display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(1.25rem,3vw,2.5rem);margin:2rem 0;background:#e8eee5;padding:clamp(1.15rem,2.5vw,2rem);border-inline-start:3px solid #78927c; }
+.up-orientation h2 { margin-top:0; }
+.up-orientation p { max-width:52ch; }
 .up-orientation img { max-height:18rem;object-fit:cover;object-position:center 40%; }
 main dl.up-jurisdictions { grid-template-columns:repeat(4,minmax(0,1fr));max-width:none;margin:1rem 0;background:transparent;border:0; }
 main dl.up-jurisdictions dt,main dl.up-jurisdictions dd { padding:0;border:0; }
 main dl.up-jurisdictions dd { margin:.4rem 0 0;font-weight:400;font-variant-numeric:normal; }
 main .up-split dl.up-jurisdictions { grid-template-columns:repeat(2,minmax(0,1fr));margin:0; }
-.up-jurisdictions div { min-width:0;padding:.8rem;background:#e8eee5;border-inline-start:3px solid #557460; }
+.up-jurisdictions div { min-width:0;padding:1.1rem;background:#e8eee5;border-inline-start:3px solid #557460; }
 .up-jurisdictions dt { font-weight:750; }
 .up-jurisdictions dd { margin:.3rem 0 0; }
 .up-gallery { align-items:start;margin:1.5rem 0; }
@@ -263,8 +265,10 @@ figure:has(> img) > figcaption,.today-spread figure:has(img) > figcaption,.news-
 .up-challenge-grid h3 { margin:.5rem 0 .3rem;font-size:1.05rem; }
 .up-challenge-grid p { margin:.25rem 0;font-size:.9rem; }
 .up-outlook-water { margin:1.4rem 0; }
-@media(max-width:800px) { .up-institutions ol,.up-challenge-grid,.up-cards,main dl.up-jurisdictions { grid-template-columns:repeat(2,minmax(0,1fr)); } .up-cards a:last-child { grid-column:span 2; } }
+@media (prefers-reduced-motion:no-preference) { .up-cards a,.up-facts a,.up-regions a { transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease; } .up-cards a:hover,.up-facts a:hover,.up-regions a:hover { transform:translateY(-3px);box-shadow:0 .45rem 1rem rgba(20,56,46,.1); } }
+@media(max-width:800px) { .up-institutions ol,.up-challenge-grid,main dl.up-jurisdictions { grid-template-columns:repeat(2,minmax(0,1fr)); } .up-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .up-cards a,.up-cards a:nth-child(-n+4) { grid-column:auto; } .up-cards a:last-child { grid-column:span 2; } }
 @media(max-width:670px) {
+  .up-intro { grid-template-columns:minmax(0,1fr) 4.5rem;gap:.7rem; }
   .up-split,.up-map-grid { grid-template-columns:1fr; }
   .up-facts,.up-regions { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .up-chapters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
