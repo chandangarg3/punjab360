@@ -20,6 +20,12 @@ main h2 { color:#234b3b; text-wrap:balance; }
 .vacancy-watch h2 { margin:.15rem 0 .35rem;font-size:1.35rem; }
 .vacancy-watch p { margin:.35rem 0 .65rem; }
 .vacancy-watch .vacancy-kicker { color:#6e5129;font-size:.78rem;font-weight:700; }
+.election-feature { position:relative;overflow:hidden;background:linear-gradient(110deg,#e8eee5,#f4eddd); }
+.election-feature::after { content:"";position:absolute;width:14rem;height:14rem;right:-5rem;top:-8rem;border:1px solid rgba(119,93,49,.22);border-radius:50%;pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+ .election-feature::after { animation:election-glow 12s ease-in-out infinite alternate; }
+ @keyframes election-glow { from { transform:scale(1);opacity:.6; } to { transform:scale(1.35);opacity:1; } }
+}
 .vacancy-watch ul { list-style:none;padding:0;margin:.5rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem 1rem; }
 .vacancy-watch li { display:grid;grid-template-columns:1fr auto;gap:0 .5rem;border-top:1px solid #c3d1c3;padding:.4rem 0; }
 .vacancy-watch li span { grid-column:1;font-size:.86rem; }
