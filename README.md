@@ -1,10 +1,10 @@
-# Punjab360
+# The Punjab Index
 
-*Understanding Punjab. Beyond the Headlines.*
+*Roots. Realities. Revelations.*
 
-Punjab360 is an independent English and Punjabi public information platform about Punjab, India. It brings together electoral records, governance, historical research, public issues and data visualisation.
+The Punjab Index is an independent English and Punjabi public information platform about Punjab, India. It brings together electoral records, governance, historical research, public issues and data visualisation.
 
-**Website:** [punjab360.cg1.workers.dev](https://punjab360.cg1.workers.dev/)
+**Website:** [Current public site](https://punjab360.cg1.workers.dev/). The new identity is available in the local preview pending founder approval.
 
 ## Origin and vision
 
@@ -12,23 +12,25 @@ The project began as an effort to make information about Punjab easier to find a
 
 ## Products and current status
 
-- **Punjab Today** brings together issue indicators, explainers and a sourced news snapshot.
+- **Punjab briefing** brings together issue indicators, explainers and a sourced news snapshot.
 - **Understanding Punjab · Punjab & Its People** is an English and Punjabi reference guide with seven chapters, a 23-district map, a historical timeline, dated comparisons and credited photography.
 - **Election Intelligence Centre** includes an interactive atlas, constituency pages for all 117 Assembly seats and election results. Boundary vintage and regional overlaps are disclosed.
 - **Know Your Politician** provides searchable candidate and politician records with dated source references. Profile detail and current representation require ongoing verification.
 - **Punjab in Numbers**, **Punjab Through Time**, **Punjab Explained** and the **Voter Help Centre** provide statistics, historical context, issue research and voting guidance.
-- **Punjab360 Live** has a local pilot with source monitoring, candidate event matching and a private editorial studio. The public website serves a reviewed snapshot. Scheduled cloud monitoring and model-assisted synthesis remain planned.
+- **The Punjab Index newsroom** has a local pilot with source monitoring, candidate event matching and a private editorial studio. The public website serves a reviewed snapshot. Scheduled cloud monitoring and model-assisted synthesis remain planned.
 - **Accountability tools**, including legislative activity, expenditure and manifesto tracking, remain in development. The project does not provide political endorsements or candidate scores.
 
 The site is under development. Some briefings await editorial approval, and coverage, freshness, translations and source rights vary by subject.
 
 ## Principles
 
-Punjab360 aims for political independence, neutral reporting, evidence-based information, transparent sourcing and human editorial oversight. It supports English and Punjabi, respects privacy and intellectual property, and presents information without recommending political choices.
+The Punjab Index aims for political independence, neutral reporting, evidence-based information, transparent sourcing and human editorial oversight. It supports English and Punjabi, respects privacy and intellectual property, and presents information without recommending political choices.
 
 ## Technology and architecture
 
 The source project uses Python and standard-library tooling to build static HTML, CSS, JavaScript, SVG maps and data visualisations. A local Python and SQLite newsroom monitors permitted sources and keeps editorial review records. Research intake accepts CSV and JSON. The provider interface is an offline design; paid AI services are not enabled.
+
+The name, tagline, palette and sharing metadata are defined in `brand.py`. The `assets/` directory contains the Version C river mark, light and dark wordmarks, monochrome mark, icons and sharing artwork. Source Serif 4, Manrope and Noto Sans Gurmukhi are served locally with their SIL Open Font License files.
 
 The approved static release is held in a separate private GitHub repository and deployed through Cloudflare Workers Static Assets. The release contains reviewed website assets rather than the full local source history, private drafts, restricted datasets or editorial administration. A reviewed list of public pages is eligible for search indexing, with other pages excluded. The source project and release repository have separate Git histories.
 
@@ -59,7 +61,3 @@ Building the website or running the local newsroom requires the separately maint
 ## Licensing and sources
 
 No project-wide software or content licence is currently specified. Third-party data, maps and images have their own terms and attributions. The review release uses TCPD election data under attributed noncommercial terms, includes separately attributed OpenStreetMap district data, and credits applicable image licences beside photographs. Review the individual sources and reuse terms before redistribution or commercial use.
-
----
-
-**One Punjab. Multiple perspectives. A commitment to evidence.**

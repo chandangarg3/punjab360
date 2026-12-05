@@ -3,7 +3,7 @@
 .news-bulletin .news-status,.news-bulletin .news-meta { margin:.35rem 0; color:#445c51; font-size:.89rem; }
 .news-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1rem 1.6rem; margin:.85rem 0; }
 .news-list > div { border-inline-start:.2rem solid #bc9253; padding-inline-start:.9rem; overflow-wrap:anywhere; }
-.news-list h3 { font:700 1.2rem/1.35 Georgia,serif; margin:.4rem 0; }
+.news-list h3 { font:700 1.2rem/1.35 var(--serif, Georgia, serif); margin:.4rem 0; }
 .news-list p { margin:.35rem 0; }
 
 .news-filters {display:flex;flex-wrap:wrap;gap:.5rem;margin:.85rem 0 1rem}
