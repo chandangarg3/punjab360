@@ -205,6 +205,7 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .up-related { border-block-start:1px solid #cec4a8;padding-block:.8rem; }
 .up-demographic-hero { display:grid;grid-template-columns:minmax(12rem,.8fr) minmax(0,1.2fr);gap:clamp(1rem,3vw,2rem);padding:1rem;background:#e8eee5;margin-block:1.25rem; }
 .up-demographic-no-photo { grid-template-columns:minmax(0,1fr); }
+.up-landscape { background:linear-gradient(90deg,rgba(239,244,235,.96),rgba(239,244,235,.84)),url("punjab-morning-2022.jpg") center 46%/cover no-repeat; }
 .up-demographic-hero h2 { margin:.3rem 0 .85rem; }
 .up-demographic-hero .up-image img { max-height:29rem;object-fit:contain; }
 .up-demographic-facts,.up-demographic-charts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem; }
