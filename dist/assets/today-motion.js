@@ -22,7 +22,7 @@
     const debtNote = debtCard.querySelector('em');
     const start = Date.parse('2026-03-31T18:30:00Z');
     const end = Date.parse('2027-03-31T18:30:00Z');
-    const format = new Intl.NumberFormat('en-IN', {minimumFractionDigits:4, maximumFractionDigits:4});
+    const format = new Intl.NumberFormat('en-IN', {minimumFractionDigits:3, maximumFractionDigits:3});
     const unit = document.createElement('small');
     unit.textContent = document.documentElement.lang === 'pa' ? ' ਕਰੋੜ' : ' crore';
     const value = document.createElement('span');
