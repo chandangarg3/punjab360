@@ -184,7 +184,10 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .up-cards a:hover,.up-facts a:hover,.up-regions a:hover,.up-chapters a:hover { background:#f5ebd2; }
 .up-orientation { display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1.5rem;margin:2rem 0;background:#e8eee5;padding:1.2rem; }
 .up-orientation img { max-height:18rem;object-fit:cover;object-position:center 40%; }
-.up-jurisdictions { margin:1rem 0; }
+main dl.up-jurisdictions { grid-template-columns:repeat(4,minmax(0,1fr));max-width:none;margin:1rem 0;background:transparent;border:0; }
+main dl.up-jurisdictions dt,main dl.up-jurisdictions dd { padding:0;border:0; }
+main dl.up-jurisdictions dd { margin:.4rem 0 0;font-weight:400;font-variant-numeric:normal; }
+main .up-split dl.up-jurisdictions { grid-template-columns:repeat(2,minmax(0,1fr));margin:0; }
 .up-jurisdictions div { min-width:0;padding:.8rem;background:#e8eee5;border-inline-start:3px solid #557460; }
 .up-jurisdictions dt { font-weight:750; }
 .up-jurisdictions dd { margin:.3rem 0 0; }
@@ -260,7 +263,7 @@ figure:has(> img) > figcaption,.today-spread figure:has(img) > figcaption,.news-
 .up-challenge-grid h3 { margin:.5rem 0 .3rem;font-size:1.05rem; }
 .up-challenge-grid p { margin:.25rem 0;font-size:.9rem; }
 .up-outlook-water { margin:1.4rem 0; }
-@media(max-width:800px) { .up-institutions ol,.up-challenge-grid,.up-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } .up-cards a:last-child { grid-column:span 2; } }
+@media(max-width:800px) { .up-institutions ol,.up-challenge-grid,.up-cards,main dl.up-jurisdictions { grid-template-columns:repeat(2,minmax(0,1fr)); } .up-cards a:last-child { grid-column:span 2; } }
 @media(max-width:670px) {
   .up-split,.up-map-grid { grid-template-columns:1fr; }
   .up-facts,.up-regions { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -273,4 +276,4 @@ figure:has(> img) > figcaption,.today-spread figure:has(img) > figcaption,.news-
   .up-figure-grid { grid-template-columns:1fr; }
   .up-orientation { grid-template-columns:1fr; }
 }
-@media(max-width:400px) { .up-institutions ol,.up-challenge-grid { grid-template-columns:1fr; } }
+@media(max-width:400px) { .up-institutions ol,.up-challenge-grid,main dl.up-jurisdictions,main .up-split dl.up-jurisdictions { grid-template-columns:1fr; } }
