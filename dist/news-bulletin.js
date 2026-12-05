@@ -70,7 +70,7 @@
     author.href = "https://commons.wikimedia.org/wiki/File:Punjab_village_scene!_(5712375727).jpg";
     const license = element("a", "CC BY 2.0");
     license.href = "https://creativecommons.org/licenses/by/2.0/";
-    caption.append(author, " · ", license, label(" · Resized and cropped", " · ਆਕਾਰ ਬਦਲਿਆ ਤੇ ਕੱਟਿਆ"));
+    caption.append(author, " · ", license, label(" · edited", " · ਸੰਪਾਦਿਤ"));
     figure.append(photo, caption);
     card.append(figure);
   }
