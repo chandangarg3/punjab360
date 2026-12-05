@@ -14,6 +14,17 @@ main h2 { color:#234b3b; text-wrap:balance; }
 .today-spread .news-list { display:block; }
 .today-spread .news-list>div { border:0;border-top:1px solid #d3dbd0;padding:.65rem 0; }
 .today-spread .news-list .news-meta { font-size:.79rem; }
+.today-primary { min-width:0; }
+.today-primary .today-features { display:grid; }
+.vacancy-watch { background:#e8eee5;border-top:3px solid #b98c43;margin:1.3rem 0 0;padding:1rem 1.15rem; }
+.vacancy-watch h2 { margin:.15rem 0 .35rem;font-size:1.35rem; }
+.vacancy-watch p { margin:.35rem 0 .65rem; }
+.vacancy-watch .vacancy-kicker { color:#6e5129;font-size:.78rem;font-weight:700; }
+.vacancy-watch ul { list-style:none;padding:0;margin:.5rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem 1rem; }
+.vacancy-watch li { display:grid;grid-template-columns:1fr auto;gap:0 .5rem;border-top:1px solid #c3d1c3;padding:.4rem 0; }
+.vacancy-watch li span { grid-column:1;font-size:.86rem; }
+.vacancy-watch .vacancy-date { grid-column:2;grid-row:1/3;align-self:center;font-size:.75rem; }
+@media(max-width:560px) { .vacancy-watch ul { grid-template-columns:1fr; } }
 .seat-locator { float:right;width:min(34%,23rem);margin:0 0 1.25rem 1.25rem;background:#edf2e9;border:1px solid #c2d0bd;border-radius:.4rem;padding:.75rem; }
 .seat-locator>a { display:flex;align-items:center;gap:.75rem;text-decoration:none;color:var(--forest); }
 .seat-locator strong,.seat-locator small,.seat-locator a span span { display:block; }
