@@ -1,5 +1,8 @@
 /* Editorial surfaces shared by the front page, records and research editions. */
 body { background:#f6f4ed; color:#1d3028; }
+#sections { display:flex;flex-wrap:wrap;gap:1rem; }
+#sections > article { flex:1 1 16rem;min-width:0; }
+#sections > article[hidden] { display:none; }
 main.wrap,body>main#main { padding-block:clamp(1.25rem,3vw,2.6rem); }
 main>h1 { max-width:32ch; text-wrap:balance; color:#14382e; }
 main h2 { color:#234b3b; text-wrap:balance; }
