@@ -195,8 +195,8 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .up-image figcaption,.up-map figcaption,.up-source { font-size:.85rem;color:#41594c; }
 .up-image figcaption,.up-map figcaption { padding:.4rem 0; }
 .up-deck { font-size:1.15rem; }
-.up-chapters { gap:.4rem;margin:1rem 0 1.5rem; }
-.up-chapters a { padding:.4rem .65rem;text-decoration:none; }
+.up-chapters { display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 1.5rem; }
+.up-chapters a { flex:1 1 16rem;padding:.4rem .65rem;text-decoration:none; }
 .up-chapters a[aria-current=page] { background:#17382e;color:#fff8e8; }
 .up-split,.up-map-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:1.4rem; }
 .up-split .up-jurisdictions { margin:0; }
