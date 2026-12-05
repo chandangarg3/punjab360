@@ -55,7 +55,7 @@ def verify(root):
         raise ValueError("Static release differs from reviewed inventory")
     if not indexable <= actual.keys():
         raise ValueError("An indexable page is missing")
-    site = 'https://punjab360.cg1.workers.dev/'
+    site = 'https://the-punjab-index.cg1.workers.dev/'
     sitemap = ET.parse(output/'sitemap.xml').getroot()
     urls = {node.text for node in sitemap.findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
     if urls != {site if name == 'index.html' else site + name for name in indexable}:
