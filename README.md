@@ -13,6 +13,7 @@ The project began as an effort to make information about Punjab easier to find a
 ## Products and current status
 
 - **Punjab Today** brings together issue indicators, explainers and a sourced news snapshot.
+- **Understanding Punjab · Punjab & Its People** is an English and Punjabi reference guide with seven chapters, a 23-district map, a historical timeline, dated comparisons and credited photography.
 - **Election Intelligence Centre** includes an interactive atlas, constituency pages for all 117 Assembly seats and election results. Boundary vintage and regional overlaps are disclosed.
 - **Know Your Politician** provides searchable candidate and politician records with dated source references. Profile detail and current representation require ongoing verification.
 - **Punjab in Numbers**, **Punjab Through Time**, **Punjab Explained** and the **Voter Help Centre** provide statistics, historical context, issue research and voting guidance.
