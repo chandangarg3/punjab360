@@ -50,7 +50,7 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
   .p360-links a:hover { color:#f0d8a2; text-decoration-color:var(--gold); text-underline-offset:5px; }
 }
 .p360-rail { background:var(--rail); border-top:1px solid #ffffff35; border-bottom:2px solid var(--gold); }
-.p360-links { flex-wrap:wrap; column-gap:1.7rem; row-gap:0; }
+.p360-links { flex-wrap:wrap; column-gap:clamp(.6rem,1vw,1.15rem); row-gap:0; }
 .p360-links a[href$="about.html"] {
   --nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='1.7'/%3E%3Cpath d='M12 11v5m0-8v.1' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
 }
