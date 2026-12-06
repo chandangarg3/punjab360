@@ -55,12 +55,98 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
   --nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='1.7'/%3E%3Cpath d='M12 11v5m0-8v.1' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
-[data-page="about"] { padding-block:clamp(2rem,6vw,5rem); }
-.about-editorial { max-width:66ch; line-height:1.75; }
-.about-tagline { margin:0 0 1.5rem; color:var(--forest); font-family:var(--serif); font-size:1.2rem; }
-.about-founder { display:block; margin-block:2.4rem 0; padding-block-start:1.4rem; border-top:2px solid var(--gold); }
-.about-contacts { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; list-style:none; padding:0; }
-.about-contacts a { overflow-wrap:anywhere; }
+.about-masthead {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:clamp(1.25rem,5vw,4.5rem);
+  padding:clamp(1.5rem,5vw,4.5rem);
+  background:radial-gradient(ellipse at 84% 48%, #245450, var(--forest) 63%, #103332);
+  color:var(--ivory);
+  border-block-start:2px solid var(--gold);
+}
+.about-masthead::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset-block-start:50%;
+  inset-inline-end:-14%;
+  width:clamp(19rem,65vw,50rem);
+  aspect-ratio:1;
+  translate:0 -50%;
+  background:url("mark-mono.svg") center / contain no-repeat;
+  filter:invert(1);
+  opacity:.1;
+  pointer-events:none;
+}
+.about-masthead h1 {
+  margin:0;
+  font-size:clamp(2.2rem,6vw,5rem);
+  line-height:1.03;
+  text-wrap:balance;
+}
+.about-tagline {
+  margin:1rem 0 0;
+  padding-inline-start:.85rem;
+  border-inline-start:2px solid var(--gold);
+  color:#f0d8a2;
+  font-size:clamp(1rem,2vw,1.25rem);
+}
+.about-seal {
+  display:grid;
+  place-items:center;
+  width:clamp(4.5rem,15vw,10.5rem);
+  aspect-ratio:1;
+  border:1px solid #c5a15a99;
+  border-radius:50%;
+  background:#103332;
+  box-shadow:inset 0 0 0 .4rem #c5a15a20, 0 .6rem 1.4rem #09252260;
+}
+.about-seal img { width:72%; height:auto; }
+.about-editorial { line-height:1.72; }
+.about-intro,.about-founder {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
+  gap:clamp(1.2rem,4vw,4rem);
+  padding:clamp(1.35rem,4vw,3rem);
+}
+.about-intro { align-items:start; }
+.about-lead {
+  margin:0;
+  color:var(--forest);
+  font:600 clamp(1.2rem,2.1vw,1.65rem)/1.48 var(--serif);
+}
+.about-approach { padding-inline-start:1.2rem; border-inline-start:1px solid var(--gold); }
+.about-approach p,.about-founder-copy p { margin:0 0 .9rem; }
+.about-approach p:last-child { margin:0; }
+.about-founder {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-block-start:2px solid var(--gold);
+}
+.about-founder h2 { margin:0 0 .85rem; font-size:1.2rem; }
+.about-founder-name {
+  margin:0;
+  color:var(--forest);
+  font:700 clamp(1.7rem,3.5vw,3rem)/1.2 var(--serif);
+}
+.about-founder-role { margin:.45rem 0 0; color:var(--muted); }
+.about-contacts { display:flex; flex-wrap:wrap; gap:.65rem; list-style:none; margin:1.25rem 0 0; padding:0; }
+.about-contacts li { padding:.55rem .8rem; min-width:0; border:1px solid var(--line); background:var(--ivory); }
+.about-contacts span { display:block; color:var(--muted); font-size:.8rem; font-weight:650; }
+.about-contacts a { display:inline-block; max-width:100%; overflow-wrap:anywhere; }
+@media (max-width:680px) {
+  .about-masthead { align-items:start; gap:.85rem; }
+  .about-masthead h1 { font-size:clamp(1.8rem,7vw,2.6rem); }
+  .about-intro,.about-founder { grid-template-columns:minmax(0,1fr); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .about-seal { animation:about-seal-in 450ms ease-out both; }
+  @keyframes about-seal-in { from { opacity:.65; transform:translateY(.25rem); } }
+}
 .p360-header svg { width:1.15em; height:1.15em; margin-inline-end:.4em; }
 main :is(h1,h2,h3) { font-family:var(--serif); }
 html[lang=pa] main :is(h1,h2,h3) { font-family:var(--sans); letter-spacing:normal; line-height:1.45; }
