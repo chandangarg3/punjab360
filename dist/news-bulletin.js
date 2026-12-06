@@ -57,6 +57,21 @@
   }
 
   function addImage(card, item) {
+    if (item.image === "civic-repoll-chart") {
+      const figure = document.createElement("figure");
+      figure.className = "repoll-chart";
+      const caption = element("figcaption", label("2026 municipal re-polls · 52 wards", "2026 ਨਗਰ ਚੋਣਾਂ ਦੀ ਮੁੜ ਵੋਟਿੰਗ · 52 ਵਾਰਡ"));
+      const results = document.createElement("div");
+      results.className = "repoll-results";
+      const aap = element("span", label("AAP 44", "ਆਪ 44"));
+      const others = element("span", label("Others 8", "ਬਾਕੀ 8"));
+      aap.className = "repoll-aap";
+      others.className = "repoll-other";
+      results.append(aap, others);
+      figure.append(caption, results);
+      card.append(figure);
+      return;
+    }
     if (item.image !== "village") return;
     const figure = document.createElement("figure");
     const photo = document.createElement("img");
