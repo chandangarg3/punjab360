@@ -47,6 +47,16 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
 .p360-header a:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 .p360-rail { background:var(--rail); border-top:1px solid #ffffff35; border-bottom:2px solid var(--gold); }
 .p360-links { flex-wrap:wrap; column-gap:1.7rem; row-gap:0; }
+.p360-links a[href$="about.html"] {
+  --nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='1.7'/%3E%3Cpath d='M12 11v5m0-8v.1' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+[data-page="about"] { padding-block:clamp(2rem,6vw,5rem); }
+.about-editorial { max-width:66ch; line-height:1.75; }
+.about-tagline { margin:0 0 1.5rem; color:var(--forest); font-family:var(--serif); font-size:1.2rem; }
+.about-founder { display:block; margin-block:2.4rem 0; padding-block-start:1.4rem; border-top:2px solid var(--gold); }
+.about-contacts { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; list-style:none; padding:0; }
+.about-contacts a { overflow-wrap:anywhere; }
 .p360-header svg { width:1.15em; height:1.15em; margin-inline-end:.4em; }
 main :is(h1,h2,h3) { font-family:var(--serif); }
 html[lang=pa] main :is(h1,h2,h3) { font-family:var(--sans); letter-spacing:normal; line-height:1.45; }
