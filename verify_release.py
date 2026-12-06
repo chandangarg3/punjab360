@@ -28,6 +28,13 @@ class References:
                 self.urls.append(unescape(value))
 
 
+def public_url(name):
+    base = 'https://the-punjab-index.cg1.workers.dev/'
+    if name.endswith('index.html'):
+        return base + name.removesuffix('index.html')
+    return base + name.removesuffix('.html')
+
+
 def verify(root):
     output = root/"dist"
     indexable = set(json.loads((root/"indexable.json").read_text(encoding="utf8")))
@@ -46,7 +53,7 @@ def verify(root):
             noindex = 'name="robots" content="noindex, nofollow"' in html
             if noindex == (name in indexable):
                 raise ValueError(f"Unexpected indexing policy on {name}")
-            if name in indexable and ('rel="canonical"' not in html or 'hreflang="en"' not in html or 'hreflang="pa"' not in html):
+            if name in indexable and (f'rel="canonical" href="{public_url(name)}"' not in html or 'hreflang="en"' not in html or 'hreflang="pa"' not in html):
                 raise ValueError(f"Missing search metadata on {name}")
             parsed = References()
             parsed.feed(html)
@@ -55,10 +62,9 @@ def verify(root):
         raise ValueError("Static release differs from reviewed inventory")
     if not indexable <= actual.keys():
         raise ValueError("An indexable page is missing")
-    site = 'https://the-punjab-index.cg1.workers.dev/'
     sitemap = ET.parse(output/'sitemap.xml').getroot()
     urls = {node.text for node in sitemap.findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
-    if urls != {site if name == 'index.html' else site + name for name in indexable}:
+    if urls != {public_url(name) for name in indexable}:
         raise ValueError('Sitemap differs from the indexable page list')
     if 'X-Robots-Tag: noindex' in (output/'_headers').read_text(encoding='utf8'):
         raise ValueError('A global noindex header would block approved pages')
