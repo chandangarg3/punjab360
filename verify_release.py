@@ -10,6 +10,12 @@ from urllib.parse import unquote,urlsplit
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
+INTERNAL_COPY = re.compile(
+    r"\b(?:development preview|local editorial preview|editorial review (?:edition|draft)|"
+    r"briefings for editorial review|(?:awaits?|awaiting) editorial approval|newsroom draft)\b"
+    r"|data-editorial-review|ਸਥਾਨਕ ਸੰਪਾਦਕੀ ਝਲਕ|ਸੰਪਾਦਕੀ ਸਮੀਖਿਆ (?:ਅਧੀਨ|ਲਈ)",
+    re.IGNORECASE,
+)
 
 
 class References:
@@ -50,7 +56,9 @@ def verify(root):
         actual[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         if path.suffix==".html":
             html = path.read_text(encoding="utf8")
-            noindex = 'name="robots" content="noindex, nofollow"' in html
+            if INTERNAL_COPY.search(html):
+                raise ValueError(f"Internal publication language on {name}")
+            noindex = bool(re.search(r'<meta\b[^>]*\bcontent="[^"]*\bnoindex\b', html, re.I))
             if noindex == (name in indexable):
                 raise ValueError(f"Unexpected indexing policy on {name}")
             if name in indexable and (f'rel="canonical" href="{public_url(name)}"' not in html or 'hreflang="en"' not in html or 'hreflang="pa"' not in html):

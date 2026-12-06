@@ -147,7 +147,7 @@
     const fragment = document.createDocumentFragment();
     for (const item of visible) {
       const card = document.createElement("div");
-      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : item.kind === "research" ? label("Research record", "ਖੋਜ ਰਿਕਾਰਡ") : label("Editorially approved", "ਸੰਪਾਦਕ ਵੱਲੋਂ ਪ੍ਰਵਾਨਿਤ");
+      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : item.kind === "research" ? label("Research record", "ਖੋਜ ਰਿਕਾਰਡ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
       addImage(card, item);
       card.append(element("p", categories[itemCategory(item)][lang] + " · " + storyDate.format(Date.parse(item.date)), "news-meta"),
         element("h3", item.title[lang]), element("p", shortSummary(item.summary[lang])));

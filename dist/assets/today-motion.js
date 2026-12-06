@@ -1,20 +1,21 @@
 (() => {
   const mast = document.querySelector('.today-mast');
-  if (!mast) return;
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const pointer = matchMedia('(hover: hover) and (pointer: fine)');
-  function centre() {
-    mast.style.removeProperty('--map-x');
-    mast.style.removeProperty('--map-y');
+  if (mast) {
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const pointer = matchMedia('(hover: hover) and (pointer: fine)');
+    function centre() {
+      mast.style.removeProperty('--map-x');
+      mast.style.removeProperty('--map-y');
+    }
+    mast.addEventListener('pointermove', event => {
+      if (!motion.matches || !pointer.matches || event.pointerType !== 'mouse') return;
+      const box = mast.getBoundingClientRect();
+      mast.style.setProperty('--map-x', ((event.clientX - box.left) / box.width - .5) * 14 + 'px');
+      mast.style.setProperty('--map-y', ((event.clientY - box.top) / box.height - .5) * 10 + 'px');
+    });
+    mast.addEventListener('pointerleave', centre);
+    motion.addEventListener('change', centre);
   }
-  mast.addEventListener('pointermove', event => {
-    if (!motion.matches || !pointer.matches || event.pointerType !== 'mouse') return;
-    const box = mast.getBoundingClientRect();
-    mast.style.setProperty('--map-x', ((event.clientX - box.left) / box.width - .5) * 14 + 'px');
-    mast.style.setProperty('--map-y', ((event.clientY - box.top) / box.height - .5) * 10 + 'px');
-  });
-  mast.addEventListener('pointerleave', centre);
-  motion.addEventListener('change', centre);
 
   const pa = document.documentElement.lang === 'pa';
   const debtCard = document.querySelector('.issue-watch a[href$="state-debt.html"]');
@@ -31,6 +32,13 @@
     const unit = document.createElement('small');
     unit.textContent = pa ? ' ਕਰੋੜ' : ' crore';
     const value = document.createElement('span');
+    const modelNote = document.createElement('em');
+    modelNote.textContent = pa ? 'ਸਾਲਾਨਾ ਅਨੁਮਾਨਾਂ ਵਿਚਕਾਰ ਮਾਡਲ · ਅਸਲ ਸਮੇਂ ਦਾ ਕਰਜ਼ਾ ਨਹੀਂ' : 'Modelled between annual estimates · not live debt';
+    debtNote.before(modelNote);
+    if (document.querySelector('main[data-page="numbers"]')) {
+      debtNote.textContent = pa ? '31 ਮਾਰਚ 2027 ਦਾ ਬਜਟ ਅਨੁਮਾਨ · ₹4,47,754.78 ਕਰੋੜ'
+        : '31 March 2027 budget projection · ₹4,47,754.78 crore';
+    }
     const rateNote = document.createElement('em');
     rateNote.textContent = pa ? `ਲਗਭਗ ਹਰ ${minutesPerCrore} ਮਿੰਟ ਵਿੱਚ ₹1 ਕਰੋੜ ਦਾ ਵਾਧਾ` : `About ₹1 crore more every ${minutesPerCrore} minutes`;
     debtNote.after(rateNote);
@@ -38,19 +46,20 @@
       const now = Date.now();
       if (now < start || now >= end) {
         value.textContent = '₹' + format.format(endDebt);
-        debtNote.textContent = pa ? 'ਮਾਰਚ 2027 ਬਜਟ ਅਨੁਮਾਨ' : 'March 2027 budget estimate';
+        modelNote.hidden = true;
         rateNote.hidden = true;
         return;
       }
       const fraction = (now - start) / (end - start);
       value.textContent = '₹' + format.format(startDebt + increase * fraction);
-      debtNote.textContent = pa ? 'ਸਾਲਾਨਾ ਅਨੁਮਾਨਾਂ ਵਿਚਕਾਰ ਮਾਡਲ · ਅਸਲ ਕਰਜ਼ਾ ਨਹੀਂ' : 'Model between annual estimates · not live debt';
+      modelNote.hidden = false;
       rateNote.hidden = false;
     };
     debtNumber.replaceChildren(value, unit);
     renderDebt();
     setInterval(renderDebt, 1000);
   }
+  if (!mast) return;
   const budget = 166711 * 1e7;
   const perSecond = budget / (365 * 24 * 60 * 60);
   const rupees = new Intl.NumberFormat('en-IN', {maximumFractionDigits:0});
