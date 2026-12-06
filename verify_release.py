@@ -41,6 +41,14 @@ def public_url(name):
     return base + name.removesuffix('.html')
 
 
+def language_alternates(name):
+    filename = Path(name).name
+    return {
+        "en": public_url("index.html" if filename == "index.html" else "en/" + filename),
+        "pa": public_url("pa/" + filename),
+    }
+
+
 def verify(root):
     output = root/"dist"
     indexable = set(json.loads((root/"indexable.json").read_text(encoding="utf8")))
@@ -61,8 +69,18 @@ def verify(root):
             noindex = bool(re.search(r'<meta\b[^>]*\bcontent="[^"]*\bnoindex\b', html, re.I))
             if noindex == (name in indexable):
                 raise ValueError(f"Unexpected indexing policy on {name}")
-            if name in indexable and (f'rel="canonical" href="{public_url(name)}"' not in html or 'hreflang="en"' not in html or 'hreflang="pa"' not in html):
-                raise ValueError(f"Missing search metadata on {name}")
+            if name in indexable:
+                canonical = re.findall(r'<link rel="canonical" href="([^"]+)">', html)
+                alternate_pairs = re.findall(r'<link rel="alternate" hreflang="(en|pa)" href="([^"]+)">', html)
+                if (canonical != [public_url(name)] or len(alternate_pairs) != 2
+                        or dict(alternate_pairs) != language_alternates(name)
+                        or len(re.findall(r'<meta name="description" content="[^"]+">', html)) != 1):
+                    raise ValueError(f"Invalid canonical, language links or description on {name}")
+                structured = re.search(r'<script type="application/ld\+json" id="publication-search-data">(.*?)</script>', html)
+                if structured:
+                    data = json.loads(structured[1])
+                    if data.get("@context") != "https://schema.org" or not data.get("@graph"):
+                        raise ValueError(f"Invalid structured data on {name}")
             parsed = References()
             parsed.feed(html)
             pages[name] = parsed
