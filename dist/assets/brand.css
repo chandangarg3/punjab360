@@ -97,8 +97,17 @@ html[lang=pa] main :is(h1,h2,h3) { font-family:var(--sans); letter-spacing:norma
 #platform-panel a { display:block; padding:.65rem 0; color:var(--forest); border-top:1px solid var(--line); }
 #platform-panel a:focus-visible { outline:2px solid var(--forest); }
 #platform-panel button { min-height:44px; font:inherit; }
+main :is(h1,h2,h3,h4) a:focus-visible { color:var(--focus); }
+@media (hover:hover) and (pointer:fine) {
+  main a:not([role]):hover { text-underline-offset:.22em; }
+  main :is(h1,h2,h3,h4) a:hover { color:var(--focus); }
+  .mast-copy a:hover { color:#f0d8a2; }
+}
 @media (prefers-reduced-motion:no-preference) {
   .p360-links a { transition:color 160ms ease-out; }
+  main :is(h1,h2,h3,h4) a, .mast-copy a {
+    transition:color 160ms ease-out,text-underline-offset 160ms ease-out;
+  }
   #platform-panel:not([hidden]) { animation:search-panel-in 160ms ease-out; }
   @keyframes search-panel-in {
     from { opacity:.75; translate:0 -.2rem; }
