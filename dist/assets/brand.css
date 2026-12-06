@@ -45,6 +45,10 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
 .p360-actions [aria-current],.p360-links [aria-current] { text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--gold); }
 .p360-header a:hover { text-decoration:underline; }
 .p360-header a:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.p360-links a:focus-visible { color:#f0d8a2; }
+@media (hover:hover) and (pointer:fine) {
+  .p360-links a:hover { color:#f0d8a2; text-decoration-color:var(--gold); text-underline-offset:5px; }
+}
 .p360-rail { background:var(--rail); border-top:1px solid #ffffff35; border-bottom:2px solid var(--gold); }
 .p360-links { flex-wrap:wrap; column-gap:1.7rem; row-gap:0; }
 .p360-links a[href$="about.html"] {
@@ -87,12 +91,20 @@ html[lang=pa] main :is(h1,h2,h3) { font-family:var(--sans); letter-spacing:norma
 .platform-search { position:relative; flex:1; max-width:32rem; min-width:0; }
 .platform-search input { width:100%; min-height:44px; padding:.6rem 1rem; border:1px solid #91a89b; border-radius:.45rem; background:white; color:var(--ink); font:inherit; }
 .platform-search input:focus-visible { outline-color:var(--ivory); }
-#platform-panel { position:absolute; z-index:20; inset:calc(100% + .25rem) 0 auto; max-height:min(55vh,27rem); overflow:auto; background:white; color:var(--ink); padding:.6rem 1rem; border:1px solid var(--line); box-shadow:0 .4rem 1rem #14382e30; }
+#platform-panel { position:absolute; z-index:20; inset:calc(100% + .25rem) 0 auto; max-height:min(55vh,27rem); overflow:auto; background:#fffdf8; color:var(--ink); padding:.6rem 1rem; border:1px solid var(--line); border-top:2px solid var(--gold); border-radius:.45rem; box-shadow:0 .6rem 1.4rem #14382e30; }
 #platform-panel p { margin:.25rem 0; font-size:.9rem; color:var(--muted); }
 #platform-panel ul { list-style:none; padding:0; margin:0; }
 #platform-panel a { display:block; padding:.65rem 0; color:var(--forest); border-top:1px solid var(--line); }
 #platform-panel a:focus-visible { outline:2px solid var(--forest); }
 #platform-panel button { min-height:44px; font:inherit; }
+@media (prefers-reduced-motion:no-preference) {
+  .p360-links a { transition:color 160ms ease-out; }
+  #platform-panel:not([hidden]) { animation:search-panel-in 160ms ease-out; }
+  @keyframes search-panel-in {
+    from { opacity:.75; translate:0 -.2rem; }
+    to { opacity:1; translate:0 0; }
+  }
+}
 @media(max-width:640px) {
   .p360-bar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .6rem; padding-block:.3rem .65rem; }
   .platform-search { grid-column:1/-1; grid-row:2; max-width:none; }

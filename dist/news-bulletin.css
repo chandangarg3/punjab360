@@ -10,6 +10,15 @@
 .news-filters button {min-height:44px;padding:.45rem .75rem;border:1px solid #a8bdb1;border-radius:2rem;background:#fffefa;color:#17382e;font:inherit;cursor:pointer}
 .news-filters button[aria-pressed="true"] {background:#17382e;color:white;border-color:#17382e}
 .news-list > div {background:#fffefa;padding:.9rem 1rem;border-radius:.2rem}
+.news-list > div:focus-within { box-shadow:0 .2rem .7rem #123d3c12; }
+@media (hover:hover) and (pointer:fine) {
+  .news-filters button[aria-pressed="false"]:hover { background:#f5ebd2; border-color:var(--gold,#c5a15a); }
+  .news-list > div:hover { box-shadow:0 .2rem .7rem #123d3c12; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .news-filters button { transition:background-color 160ms ease-out,border-color 160ms ease-out; }
+  .news-list > div { transition:box-shadow 180ms ease-out; }
+}
 .news-list figure {margin:0 0 .85rem}
 .news-list figure img {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.15rem}
 .news-list figcaption {color:#445c51;font-size:.76rem;margin:.35rem 0}
