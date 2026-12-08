@@ -18,7 +18,6 @@
     h2 { margin-top: 0; font-size: 1.2rem; }
     label { display: block; font-weight: 600; }
     input { box-sizing: border-box; width: 100%; padding: .8rem; font: inherit; border: 1px solid #65776e; border-radius: .4rem; }
-    section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
     article { background: white; padding: 1.15rem; border: 1px solid #d5ded6; border-radius: .3rem; }
     a:focus-visible, input:focus-visible { outline: .2rem solid #b76d13; outline-offset: .2rem; }
     .skip { position: absolute; top: 1rem; left: 1rem; transform: translateY(-250%); background: white; padding: .5rem; }
@@ -45,7 +44,7 @@
     .issue-cards h3 { font:700 clamp(1.55rem,3vw,2.6rem)/1.12 var(--serif); margin:.35rem 0; }
     figure img { max-height:15rem; object-fit:cover; border-radius:0; }
     .issue-cards { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:2rem; }
-    .records-band { background:var(--forest); padding:1.4rem; margin:1.2rem 0 2rem; }
+    .records-band { display:grid; gap:1rem; background:var(--forest); padding:1.4rem; margin:1.2rem 0 2rem; }
     .records-band a { color:white; text-decoration:none; }
     .records-band a:hover { text-decoration:underline; }
     .records-band strong { display:block; font:700 2rem var(--serif); }

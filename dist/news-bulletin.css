@@ -23,5 +23,4 @@
 .news-list figure img {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.15rem}
 .news-list figcaption {color:#445c51;font-size:.76rem;margin:.35rem 0}
 .news-list figcaption a {color:inherit}
-.today-spread .news-list {grid-template-columns:1fr}
 .repoll-chart{margin:.8rem 0;padding:.85rem;background:#eef3ed;border-left:3px solid #c5a15a}.repoll-chart figcaption{font-weight:700;color:#123d3c;margin-bottom:.5rem}.repoll-results{display:flex;gap:.35rem;font-weight:700;font-size:.8rem}.repoll-results span{padding:.55rem;color:#fff;min-width:max-content}.repoll-aap{flex:44;background:#326d5a}.repoll-other{flex:8;background:#52615b}
