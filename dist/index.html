@@ -52,6 +52,12 @@
   <link rel="stylesheet" href="news-bulletin.css">
   <script src="assets/news-briefs.js" defer></script>
   <script src="news-bulletin.js" defer></script>
+<link rel="preload" href="assets/sourceserif4-masthead.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/notosansgurmukhi.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/sourceserif4.woff2" as="font" type="font/woff2" crossorigin>
+<style>:root { --forest: #123D3C; --ivory: #F7F2E8; --gold: #C5A15A; --masthead-gold: #E6BF73; --masthead-gradient: linear-gradient(90deg, #FFFFFF 0%, #F7F2E8 35%, #EBD4A4 70%, #E6BF73 100%); }
+html { background:var(--ivory); }</style>
 <meta name="theme-color" content="#123D3C">
 <meta property="og:site_name" content="The Punjab Index">
 <meta property="og:image" content="https://the-punjab-index.cg1.workers.dev/assets/social-card.png">
@@ -68,12 +74,12 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 <header class="p360-header">
-<div class="p360-bar"><a class="p360-masthead" href="index.html" lang="en" aria-label="The Punjab Index"><img class="p360-masthead-mark" src="assets/mark.svg" width="100" height="100" alt=""><span class="p360-masthead-lockup"><span class="p360-masthead-title">The <span>Punjab</span> Index</span><span class="p360-masthead-rule" aria-hidden="true"></span><span class="p360-masthead-tagline">Roots. Realities. Revelations.</span></span></a>
+<div class="p360-bar"><a class="p360-masthead" href="./" lang="en" aria-label="The Punjab Index"><img class="p360-masthead-mark" src="assets/mark.svg" width="100" height="100" alt=""><span class="p360-masthead-lockup"><span class="p360-masthead-title">The <span>Punjab</span> Index</span><span class="p360-masthead-rule" aria-hidden="true"></span><span class="p360-masthead-tagline">Roots. Realities. Revelations.</span></span></a>
 <div class="platform-search" role="search" aria-label="Search The Punjab Index" data-index="platform-index.js" data-prefix="en/">
 <input aria-label="Search The Punjab Index" id="platform-query" type="search" placeholder="Search The Punjab Index" autocomplete="off" aria-controls="platform-panel">
 <div id="platform-panel" hidden><p role="status"></p><ul></ul><button type="button" hidden>More results</button></div></div>
-<nav class="p360-actions" aria-label="Language"><a href="en/index.html" lang="en" hreflang="en">English</a><a href="pa/index.html" lang="pa" hreflang="pa">ਪੰਜਾਬੀ</a></nav></div>
-<div class="p360-rail"><nav class="p360-links" aria-label="Sections"><a href="en/newsroom.html">Newsroom</a><a href="en/understanding-punjab.html">Understanding Punjab</a><a href="en/atlas.html">Political atlas</a><a href="en/numbers.html">Punjab in numbers</a><a href="en/timeline.html">Through time</a><a href="en/voter-help.html">Voter help</a><a href="en/about.html">About</a></nav></div></header>
+<nav class="p360-actions" aria-label="Language"><a href="en/" lang="en" hreflang="en">English</a><a href="pa/" lang="pa" hreflang="pa">ਪੰਜਾਬੀ</a></nav></div>
+<div class="p360-rail"><nav class="p360-links" aria-label="Sections"><a href="en/newsroom">Newsroom</a><a href="en/understanding-punjab">Understanding Punjab</a><a href="en/atlas">Political atlas</a><a href="en/numbers">Punjab in numbers</a><a href="en/timeline">Through time</a><a href="en/voter-help">Voter help</a><a href="en/about">About</a></nav></div></header>
   <main id="main" tabindex="-1">
     <div class="today-mast">
 <div class="mast-copy"><p class="mast-tagline">Roots. Realities. Revelations.</p><h1>Punjab briefing</h1>
@@ -83,7 +89,7 @@
 <div class="mast-terrain" aria-hidden="true"><img src="assets/punjab-silhouette.svg" width="185" height="200" alt=""></div>
 </div>
 <script defer src="assets/today-motion.js"></script>
-    <aside class="issue-watch" aria-label="Punjab issue indicators"><a class="issue-signal" href="en/state-debt.html"><span>State debt ↗</span><strong>₹4,47,754.78 <small>crore</small></strong><em>March 2027 estimate</em></a><a class="issue-signal" href="en/water-depth.html"><span>Average groundwater depth ↗</span><strong>&gt;68.9 <small>ft below ground</small></strong><em>2025 · 1998: 25.6 ft · 71.11% of wells fell in 2024–25</em></a><a class="issue-signal" href="en/groundwater-pressure.html"><span>Groundwater extraction ↗</span><strong>156.36 <small>% of resource</small></strong><span class="pressure-track" aria-hidden="true"><i></i></span><em>2025 assessment</em></a><a class="issue-signal" href="en/drug-deaths.html"><span>Recorded drug overdose deaths ↗</span><strong>1,113</strong><em>2014–2024 · 106 in 2024</em></a></aside>
+    <aside class="issue-watch" aria-label="Punjab issue indicators"><a class="issue-signal" href="en/state-debt.html"><span>State debt ↗</span><strong>₹4,47,754.78 <small>crore</small></strong><em data-debt-model>Modelled between annual estimates · not live debt</em><em>March 2027 estimate</em><em data-debt-rate>About ₹1 crore more every 13 minutes</em></a><a class="issue-signal" href="en/water-depth.html"><span>Average groundwater depth ↗</span><strong>&gt;68.9 <small>ft below ground</small></strong><em>2025 · 1998: 25.6 ft · 71.11% of wells fell in 2024–25</em></a><a class="issue-signal" href="en/groundwater-pressure.html"><span>Groundwater extraction ↗</span><strong>156.36 <small>% of resource</small></strong><span class="pressure-track" aria-hidden="true"><i></i></span><em>2025 assessment</em></a><a class="issue-signal" href="en/drug-deaths.html"><span>Recorded drug overdose deaths ↗</span><strong>1,113</strong><em>2014–2024 · 106 in 2024</em></a></aside><details class="budget-clock"><summary>Budget clock · ₹52,864 per second on average</summary><p>If Punjab’s estimated 2026–27 spending of ₹1,66,711 crore, excluding debt repayment, were spread evenly over 365 days, how much would fall within your timer? <a href="https://prsindia.org/budgets/states/punjab-budget-analysis-2026-27">Budget source · PRS</a></p><strong role="timer"></strong><button type="button" hidden>Start clock</button></details>
     <div class="today-spread">
     <div class="coverage" aria-labelledby="coverage-heading">
       <h2 id="coverage-heading">Punjab issues &amp; election watch</h2>

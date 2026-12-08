@@ -2,3 +2,13 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'none'
+/
+  Speculation-Rules: "/assets/navigation-rules.json"
+/en/*
+  Speculation-Rules: "/assets/navigation-rules.json"
+/pa/*
+  Speculation-Rules: "/assets/navigation-rules.json"
+/assets/navigation-rules.json
+  Content-Type: application/speculationrules+json
+/assets/*.woff2
+  Cache-Control: public, max-age=604800, must-revalidate

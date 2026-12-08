@@ -112,6 +112,8 @@ def verify(root):
                 key = "index.html"
             if key not in actual and key+"/index.html" in actual:
                 key += "/index.html"
+            if key not in actual and not relative.endswith("/") and key + ".html" in actual:
+                key += ".html"
             if key not in actual:
                 raise ValueError(f"Broken link {name} -> {url}")
             if ref.fragment and key in pages and unquote(ref.fragment) not in pages[key].ids:

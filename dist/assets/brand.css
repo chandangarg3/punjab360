@@ -1,22 +1,26 @@
-@import url("brand-tokens.css");
-
+@font-face {
+  font-family: "Source Serif 4 Masthead";
+  src: url("sourceserif4-masthead.woff2") format("woff2");
+  font-weight: 700;
+  font-display: optional;
+}
 @font-face {
   font-family: Manrope;
   src: url("manrope.woff2") format("woff2");
   font-weight: 400 800;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Source Serif 4";
   src: url("sourceserif4.woff2") format("woff2");
   font-weight: 400 700;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Noto Sans Gurmukhi";
   src: url("notosansgurmukhi.woff2") format("woff2");
   font-weight: 400 800;
-  font-display: swap;
+  font-display: optional;
   unicode-range: U+0951-0952, U+0964-0965, U+0A01-0A76, U+200C-200D, U+20B9, U+25CC, U+262C, U+A830-A839;
 }
 
@@ -28,21 +32,24 @@
   --tint: #e6ede6;
   --surface: #fffdf7;
   --focus: #7e521b;
+  --interaction-speed: 150ms;
   --sans: Manrope, "Noto Sans Gurmukhi", "Nirmala UI", system-ui, sans-serif;
   --serif: "Source Serif 4", "Noto Sans Gurmukhi", "Nirmala UI", Georgia, serif;
 }
 html[lang="pa"] { --sans: "Noto Sans Gurmukhi", Manrope, "Nirmala UI", system-ui, sans-serif; }
+html { scrollbar-gutter:stable; }
 body { background:var(--ivory); color:var(--ink); font-family:var(--sans); }
 button, input, select, textarea { font-family:inherit; }
 :is(a,button,input,select,summary,textarea):focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
-header.p360-header { padding:0; border:0; background:var(--forest); color:white; }
+header.p360-header { position:relative; z-index:2; padding:0; border:0; background:var(--forest); color:white; }
+.skip:focus { z-index:3; }
 .p360-bar,.p360-links { box-sizing:border-box; max-width:78rem; margin:auto; padding:0 1.25rem; }
 .p360-bar { display:flex; justify-content:space-between; align-items:center; gap:clamp(1rem,3vw,2.5rem); padding-block:.85rem; }
 .p360-header .p360-masthead { display:flex; align-items:center; gap:.33em; color:var(--ivory); text-decoration:none; font-size:clamp(1.6rem,calc(3vw + .45rem),2.625rem); }
 .p360-masthead-mark { display:block; flex:none; width:2.52em; height:auto; margin:-.31em -.32em; }
 .p360-masthead-lockup { display:grid; justify-items:stretch; width:max-content; }
 .p360-masthead-title {
-  font:700 1em/1.02 var(--serif);
+  font:700 1em/1.02 "Source Serif 4 Masthead", "Source Serif 4", Georgia, serif;
   text-transform:uppercase;
   white-space:nowrap;
 }
@@ -80,14 +87,14 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
 .p360-actions [aria-current],.p360-links [aria-current] { text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--gold); }
 .p360-header a:hover { text-decoration:underline; }
 .p360-header a:focus-visible { outline:2px solid #fff; outline-offset:2px; }
-.p360-links a:focus-visible { color:#f0d8a2; }
+.p360-header nav a:is(:active,:focus-visible) { color:var(--masthead-gold); text-underline-offset:5px; }
 @media (hover:hover) and (pointer:fine) {
-  .p360-links a:hover { color:#f0d8a2; text-decoration-color:var(--gold); text-underline-offset:5px; }
+  .p360-header nav a:hover { color:var(--masthead-gold); text-decoration-color:var(--masthead-gold); text-underline-offset:5px; }
 }
 .p360-rail { background:var(--rail); border-top:1px solid #ffffff35; border-bottom:2px solid var(--gold); }
 .p360-links { flex-wrap:wrap; column-gap:clamp(1.1rem,1.9vw,1.75rem); row-gap:0; }
 .p360-links a:lang(en) { letter-spacing:.012em; }
-.p360-links a[href$="about.html"] {
+.p360-links a:is([href$="about"],[href$="about.html"]) {
   --nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='1.7'/%3E%3Cpath d='M12 11v5m0-8v.1' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
@@ -179,10 +186,6 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
   .about-masthead h1 { font-size:clamp(1.8rem,7vw,2.6rem); }
   .about-intro,.about-founder { grid-template-columns:minmax(0,1fr); }
 }
-@media (prefers-reduced-motion:no-preference) {
-  .about-seal { animation:about-seal-in 450ms ease-out both; }
-  @keyframes about-seal-in { from { opacity:.65; transform:translateY(.25rem); } }
-}
 .p360-header svg { width:1.15em; height:1.15em; margin-inline-end:.4em; }
 main :is(h1,h2,h3) { font-family:var(--serif); }
 html[lang=pa] main :is(h1,h2,h3) { font-family:var(--sans); letter-spacing:normal; line-height:1.45; }
@@ -227,17 +230,27 @@ main :is(h1,h2,h3,h4) a:focus-visible { color:var(--focus); }
 @media (hover:hover) and (pointer:fine) {
   main a:not([role]):hover { text-underline-offset:.22em; }
   main :is(h1,h2,h3,h4) a:hover { color:var(--focus); }
+  main summary:has(meter):hover { color:var(--focus); }
   .mast-copy a:hover { color:#f0d8a2; }
 }
+.platform-search input:focus { background:#ffffff16; border-color:var(--masthead-gold); }
+button:enabled:active, main summary:active { box-shadow:inset 0 0 0 1px currentColor; }
+main summary:has(meter):focus-visible, main details[open] > summary:has(meter) { color:var(--focus); }
 @media (prefers-reduced-motion:no-preference) {
-  .p360-links a { transition:color 160ms ease-out; }
+  @view-transition { navigation:auto; }
+  .p360-header { view-transition-name:publication-header; }
+  ::view-transition { pointer-events:none; }
+  ::view-transition-group(*) { animation:none; }
+  ::view-transition-new(root), ::view-transition-new(publication-header) { animation:none; mix-blend-mode:normal; }
+  ::view-transition-old(publication-header) { display:none; }
+  ::view-transition-old(root) { z-index:1; animation:navigation-out var(--interaction-speed) ease-out both; mix-blend-mode:normal; }
+  @keyframes navigation-out { to { opacity:0; } }
+
+  .p360-header nav a { transition:color var(--interaction-speed) ease-out; }
+  :is(button,select,.platform-search input) { transition:background-color var(--interaction-speed) ease-out,border-color var(--interaction-speed) ease-out; }
+  #atlas-map .plots path,.up-map path { transition:stroke var(--interaction-speed) ease-out,fill var(--interaction-speed) ease-out; }
   main :is(h1,h2,h3,h4) a, .mast-copy a {
-    transition:color 160ms ease-out,text-underline-offset 160ms ease-out;
-  }
-  #platform-panel:not([hidden]) { animation:search-panel-in 160ms ease-out; }
-  @keyframes search-panel-in {
-    from { opacity:.75; translate:0 -.2rem; }
-    to { opacity:1; translate:0 0; }
+    transition:color var(--interaction-speed) ease-out,text-underline-offset var(--interaction-speed) ease-out;
   }
 }
 @media(max-width:760px) {

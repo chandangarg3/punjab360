@@ -1,0 +1,13 @@
+{
+  "prefetch": [
+    {
+      "where": {
+        "and": [
+          { "selector_matches": ".p360-links a[href]:not([aria-current]):not([target]):not([download])" },
+          { "or": [{ "href_matches": "/en/*" }, { "href_matches": "/pa/*" }] }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}
