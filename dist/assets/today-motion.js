@@ -1,4 +1,21 @@
 (() => {
+  const hero = document.querySelector('.today-mast');
+  if (hero) {
+    const followsPointer = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    function centreMap() {
+      hero.style.removeProperty('--map-x');
+      hero.style.removeProperty('--map-y');
+    }
+    hero.addEventListener('pointermove', event => {
+      if (!followsPointer.matches || event.pointerType !== 'mouse') return;
+      const bounds = hero.getBoundingClientRect();
+      hero.style.setProperty('--map-x', ((event.clientX - bounds.left) / bounds.width - .5) * 14 + 'px');
+      hero.style.setProperty('--map-y', ((event.clientY - bounds.top) / bounds.height - .5) * 10 + 'px');
+    });
+    hero.addEventListener('pointerleave', centreMap);
+    followsPointer.addEventListener('change', centreMap);
+  }
+
   const pa = document.documentElement.lang === 'pa';
   const debtCard = document.querySelector('.issue-watch a[href$="state-debt.html"]');
   if (debtCard) {

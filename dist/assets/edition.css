@@ -186,6 +186,9 @@ html[lang="pa"] .mast-copy .mast-tagline {letter-spacing:normal;}
 .mast-terrain::before,.mast-terrain::after {content:"";position:absolute;width:min(105%,17rem);aspect-ratio:1;border-radius:50%;border:1px dashed #ead39a60}
 .mast-terrain::after {width:min(82%,13rem);border-style:solid;border-color:#b4d1ac55}
 .mast-terrain img {width:clamp(6rem,17vw,13rem);height:auto;position:relative;z-index:1;filter:drop-shadow(0 5px 12px #08291e)}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .mast-terrain img { translate:var(--map-x,0px) var(--map-y,0px); transition:translate var(--interaction-speed) ease-out; }
+}
 @media(max-width:480px){
   .today-mast{display:block;padding:1.1rem}
   .mast-copy p{font-size:.9rem}
