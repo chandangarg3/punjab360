@@ -39,8 +39,12 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
 .p360-bar,.p360-links { box-sizing:border-box; max-width:78rem; margin:auto; padding:0 1.25rem; }
 .p360-bar { display:flex; justify-content:space-between; align-items:center; gap:1rem; min-height:4.3rem; }
 .p360-logo { display:flex; align-items:center; min-height:44px; min-width:0; }
-.p360-logo img { display:block; width:clamp(12rem,25vw,19rem); max-width:100%; height:auto; }
-.p360-actions,.p360-links { display:flex; align-items:center; gap:1.3rem; }
+.p360-logo img { display:block; width:clamp(12rem,30vw,25rem); max-width:100%; height:auto; }
+@media(min-width:641px) {
+  .p360-bar { padding-block:.45rem; }
+}
+.p360-actions,.p360-links { display:flex; align-items:center; }
+.p360-actions { gap:1.5rem; }
 .p360-actions a,.p360-links a { display:inline-flex; align-items:center; min-height:44px; color:var(--ivory); text-decoration:none; font:600 .94rem/1.45 var(--sans); }
 .p360-actions [aria-current],.p360-links [aria-current] { text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--gold); }
 .p360-header a:hover { text-decoration:underline; }
@@ -50,7 +54,8 @@ header.p360-header { padding:0; border:0; background:var(--forest); color:white;
   .p360-links a:hover { color:#f0d8a2; text-decoration-color:var(--gold); text-underline-offset:5px; }
 }
 .p360-rail { background:var(--rail); border-top:1px solid #ffffff35; border-bottom:2px solid var(--gold); }
-.p360-links { flex-wrap:wrap; column-gap:clamp(.6rem,1vw,1.15rem); row-gap:0; }
+.p360-links { flex-wrap:wrap; column-gap:clamp(1.1rem,1.9vw,1.75rem); row-gap:0; }
+.p360-links a:lang(en) { letter-spacing:.012em; }
 .p360-links a[href$="about.html"] {
   --nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='black' stroke-width='1.7'/%3E%3Cpath d='M12 11v5m0-8v.1' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
 }
@@ -152,12 +157,15 @@ main :is(h1,h2,h3) { font-family:var(--serif); }
 html[lang=pa] main :is(h1,h2,h3) { font-family:var(--sans); letter-spacing:normal; line-height:1.45; }
 @media(max-width:640px){
   .p360-bar,.p360-links { padding-inline:.8rem; }
-  .p360-logo img { width:clamp(10rem,53vw,13.1rem); }
-  .p360-actions { gap:.65rem; }
+  .p360-logo img { width:clamp(10.5rem,56vw,15rem); }
+  .p360-actions { gap:.85rem; }
   .p360-actions .search-label { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
   .p360-actions svg { width:1.3em;height:1.3em;margin:0; }
   .p360-links { column-gap:1rem; }
   .p360-links a { font-size:.87rem; }
+}
+@media(max-width:359px) {
+  .p360-header .p360-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 .today-title,main:has(.today-features)>h1 { font:700 clamp(2.3rem,5vw,4.1rem)/1.12 var(--serif); letter-spacing:-.045em; margin:.25em 0 .3em; }
 .today-features { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap:clamp(1rem,3vw,2.4rem); margin:1.5rem 0; }
