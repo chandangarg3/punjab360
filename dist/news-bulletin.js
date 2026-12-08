@@ -173,6 +173,7 @@
       fragment.append(card);
     }
     list.replaceChildren(fragment);
+    panel.dataset.newsReady = "";
   }
   function refresh() {
     if (busy || document.hidden) return;
