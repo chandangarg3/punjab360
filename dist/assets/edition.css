@@ -140,9 +140,19 @@ main[data-page="newsroom"] .news-list h3 {font-size:1.45rem;}
 .field-units {display:flex;flex-wrap:wrap;gap:2px;}
 .field-units i {display:block;width:.39rem;height:.58rem;background:#3f705a;}
 @media(max-width:640px){
- .p360-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 .3rem;}
- .p360-links a {line-height:1.25;font-size:.78rem;padding:.2rem .05rem;}
+ .p360-header .p360-links {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 .25rem;}
+ .p360-links a {grid-column:span 4;box-sizing:border-box;justify-content:center;line-height:1.32;font-size:.79rem;padding:.2rem .05rem;overflow-wrap:anywhere;}
+ .p360-links a:nth-child(n+4) {grid-column:span 3;}
  .p360-links a::before {width:.84rem;height:.84rem;margin-right:.26rem;}
+}
+@media(max-width:440px) {
+ .p360-links a:nth-child(4) {grid-column:span 4;}
+ .p360-links a:nth-child(7) {grid-column:span 2;}
+ .p360-links a::before {display:none;}
+}
+@media(max-width:359px) {
+ .p360-links a:nth-child(-n+4) {grid-column:span 6;}
+ .p360-links a:nth-child(n+5) {grid-column:span 4;}
 }
 .district-shape {background-image:url("../locators/districts.svg");}
 .atlas-invite {display:flow-root;background:#e7eee4;border-block:1px solid #c2d0bf;padding:1rem 1.25rem;margin:1.3rem 0;}
