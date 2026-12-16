@@ -1,7 +1,9 @@
 name: Punjab Index newsroom
+run-name: ${{ github.event.schedule == '23 1-23/2 * * *' && 'Primary newsroom scan' || github.event_name == 'schedule' && 'Backup newsroom check' || github.event_name == 'push' && 'Newsroom release check' || 'Editorial desk' }}
 on:
   schedule:
-    - cron: '34 */2 * * *'
+    - cron: '23 1-23/2 * * *'
+    - cron: '23 0-22/2 * * *'
   workflow_dispatch:
     inputs:
       records:
@@ -32,6 +34,7 @@ on:
     paths: ['.github/workflows/newsroom.yml', 'desk/**']
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: punjab-index-desk
   cancel-in-progress: false
@@ -44,6 +47,23 @@ jobs:
       - name: Record trigger and time
         run: |
           echo "Trigger $GITHUB_EVENT_NAME · $(date -u '+%F %R UTC') · run $GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check recent primary scans
+        id: timer
+        if: github.event_name == 'schedule' || github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOCK: ${{ github.event.schedule }}
+        run: |
+          since=$(date -u -d '90 minutes ago' +%FT%TZ)
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/newsroom.yml/runs"
+          if ! last=$(gh api -X GET "$endpoint" -f event=schedule -f status=success -f branch=approved-preview -f "created=>=$since" --jq '[.workflow_runs[] | select(.display_title=="Primary newsroom scan")][0].id // empty'); then
+            echo "::warning::Could not confirm the last primary scan. Checking sources now."
+          elif [[ "$CLOCK" == "23 0-22/2 * * *" && "$last" =~ ^[0-9]+$ ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Primary scan $last succeeded recently. No repeat fetch needed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Running source checks. Recent successful primary run ${last:-unconfirmed}." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -60,6 +80,7 @@ jobs:
       - name: Check publication rules
         run: python3 -B desk/test_desk.py
       - name: Check sources and prepare verified updates
+        if: steps.timer.outputs.skip != 'true'
         env:
           RECORD_IDS: ${{ inputs.records }}
           DESK_TOPIC: ${{ inputs.topic }}
