@@ -9,9 +9,13 @@ const months = "ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈ�
 const month = d => new Date(d).toLocaleString("en-US",{month:"long",timeZone:"UTC"});
 function check(ok) {if(!ok) throw Error("Evidence needs review");}
 async function read(url, pdf=false) {
-  const r = await fetch(url,{redirect:"error",signal:AbortSignal.timeout(13000),
+  const controller=new AbortController();
+  const cancel=setTimeout(()=>controller.abort(),16000);
+  try {
+  const r = await fetch(url,{redirect:"manual",signal:controller.signal,
     headers:{"user-agent":"The Punjab Index/1.0 (+https://the-punjab-index.cg1.workers.dev/en/about)"}});
-  check(r.ok && r.body);
+  if(!r.ok)throw Object.assign(Error("HTTP"),{code:r.status});
+  check(r.body);
   const reader=r.body.getReader(), parts=[];
   let size=0;
   for (;;) {
@@ -27,6 +31,7 @@ async function read(url, pdf=false) {
   if(!pdf) return new TextDecoder().decode(data);
   check(new TextDecoder().decode(data.slice(0,5))==="%PDF-" && new TextDecoder().decode(data.slice(-2048)).includes("%%EOF"));
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),x=>x.toString(16).padStart(2,"0")).join("");
+  } finally { clearTimeout(cancel); }
 }
 
 export async function notices(html,today,get) {
@@ -194,21 +199,27 @@ export async function scan(now,get=read) {
   // Keep the concurrent outbound requests below the Workers limit.
   for(let i=0;i<jobs.length;i+=3){
     results.push(...await Promise.all(jobs.slice(i,i+3).map(async source=>{
+      let phase="request";
       try {
         const raw=await get(source.url);
+        phase="validation";
         const result=source===assembly?await notices(raw,today,get):source===rbi?auctions(raw,today):
           source===jobs[2]?prices(raw,today):privateLeads(raw,source,today);
         return {name:source.name,ok:true,result};
-      } catch(e) { console.warn("Source check unavailable",source.name,e.name);return {name:source.name,ok:false,result:[]}; }
+      } catch(e) {
+        const reason=Number.isInteger(e.code) ? "HTTP "+e.code : phase+" "+(["TypeError","SyntaxError","RangeError","AbortError","ReferenceError"].includes(e.name)?e.name:"failed");
+        console.warn("Source check unavailable",source.name,reason);
+        return {name:source.name,ok:false,reason,result:[]};
+      }
     })));
   }
-  return {health:results.map(({name,ok})=>({name,ok})),cards:results.slice(0,3).flatMap(r=>r.result),
+  return {health:results.map(({name,ok,reason})=>({name,ok,reason})),cards:results.slice(0,3).flatMap(r=>r.result),
     leads:results.slice(3).flatMap(r=>r.result)};
 }
 
 export function update(base,last,result,now) {
   const time=new Date(now).toISOString();
-  const heartbeat={attempted_at:time,cycles:(last?.cycles||0)+1,trigger:"cloudflare-alarm"};
+  const heartbeat={attempted_at:time,cycles:(last?.cycles||0)+1,trigger:"cloudflare-alarm",health:result.health};
   if(!result.health.slice(0,3).some(h=>h.ok))return {...last,...heartbeat};
   const byId=new Map(base.items.map(r=>[r.id,r]));
   const extra=new Map();
