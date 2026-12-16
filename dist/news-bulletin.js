@@ -8,16 +8,10 @@
   const list = panel.querySelector(".news-list");
   const limit = Number(panel.dataset.limit);
   const categories = {
-    agriculture: ["Agriculture", "ਖੇਤੀਬਾੜੀ"],
+    politics: ["Politics", "ਸਿਆਸਤ"],
     economy: ["Economy", "ਅਰਥਚਾਰਾ"],
-    health: ["Health", "ਸਿਹਤ"],
-    elections: ["Elections & Assembly", "ਚੋਣਾਂ ਅਤੇ ਵਿਧਾਨ ਸਭਾ"],
-    services: ["Public services", "ਜਨਤਕ ਸੇਵਾਵਾਂ"],
-    environment: ["Environment", "ਵਾਤਾਵਰਣ"],
-    weather: ["Weather", "ਮੌਸਮ"],
-    education: ["Education", "ਸਿੱਖਿਆ"],
-    research: ["Research", "ਖੋਜ"],
-    government: ["Government", "ਸਰਕਾਰ"],
+    elections: ["Elections", "ਚੋਣਾਂ"],
+    statistics: ["Statistics", "ਅੰਕੜੇ"],
   };
   const contextLinks = {
     prices: ["numbers.html#prices", "Compare inflation rates", "ਮਹਿੰਗਾਈ ਦਰਾਂ ਦੀ ਤੁਲਨਾ ਕਰੋ"],
@@ -63,12 +57,6 @@
     if (className) node.className = className;
     return node;
   }
-  function itemCategory(item) {
-    if (categories[item.category]) return item.category;
-    if (item.kind === "research") return "research";
-    return item.seats?.length ? "elections" : "government";
-  }
-
   function shortSummary(value) {
     const words = value.trim().split(/\s+/u).slice(0, 80).join(" ");
     if (words.length <= 360 && words === value.trim()) return words;
@@ -113,7 +101,7 @@
 
   function updateFilters(items) {
     if (!filters) return;
-    const topics = new Set(["all", ...items.map(itemCategory)]);
+    const topics = new Set(["all", ...Object.keys(categories).filter(key => items.some(item => item.category === key))]);
     if (!topics.has(category)) category = "all";
     const signature = JSON.stringify([...topics]);
     if (signature !== filterSignature) {
@@ -151,7 +139,7 @@
     }
     const seen = new Set();
     const items = [...briefs, ...(feed?.items || [])].filter(item =>
-      ["official", "approved", "research"].includes(item.kind) && item.title?.[lang] && item.summary?.[lang] &&
+      ["official", "approved"].includes(item.kind) && Object.hasOwn(categories, item.category) && item.title?.[lang] && item.summary?.[lang] &&
       item.sources?.some(source => /^https?:\/\//i.test(source.url)) && Number.isFinite(Date.parse(item.date))
     ).filter(item => {
       const key = item.sources.find(source => /^https?:\/\//i.test(source.url)).url;
@@ -166,17 +154,17 @@
     // The edition already carries the lead above the list. A topic filter must
     // still find it, even if that is the only record in its category.
     const remaining = items.filter(item => !panel.dataset.lead || item.id !== panel.dataset.lead);
-    const visible = limit > 0 ? remaining.filter(item => !item.seats?.length && item.kind !== "research").slice(0, limit)
-      : category === "all" ? remaining : items.filter(item => itemCategory(item) === category);
+    const visible = limit > 0 ? remaining.filter(item => !item.seats?.length).slice(0, limit)
+      : category === "all" ? remaining : items.filter(item => item.category === category);
     const signature = JSON.stringify(visible);
     if (previousRender === signature) return;
     previousRender = signature;
     const fragment = document.createDocumentFragment();
     for (const item of visible) {
       const card = document.createElement("div");
-      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : item.kind === "research" ? label("Research record", "ਖੋਜ ਰਿਕਾਰਡ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
+      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
       addImage(card, item);
-      card.append(element("p", categories[itemCategory(item)][lang] + " · " + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),
+      card.append(element("p", categories[item.category][lang] + " · " + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),
         element("h3", item.title[lang]), element("p", shortSummary(item.summary[lang])));
       const sources = element("p", type + " · ", "news-meta news-sources");
       let count = 0;

@@ -33,15 +33,14 @@ main[data-page="newsroom"] > h1::after {
 .news-lead .news-dateline { margin:0; }
 .news-lead .lead-sources { font-size:.84rem; margin:1.05rem 0 0; color:#dbe8df; }
 .news-lead a:hover { color:white; }
-.visibility-chart { margin:0; border-inline-start:1px solid #f7f2e844; padding-inline-start:clamp(1rem,3vw,2.6rem); }
-.visibility-chart figcaption { font-size:.89rem; color:var(--ivory); font-weight:650; }
-.visibility-chart svg { display:block; width:100%; max-height:5.5rem; margin:.35rem 0; }
-.visibility-chart dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem 1.15rem; margin:0; background:transparent; border:0; }
-.visibility-chart dl div { border-top:1px solid #f7f2e845; padding-top:.5rem; }
-.visibility-chart :is(dt,dd) { padding:0; border:0; overflow-wrap:anywhere; }
-.visibility-chart dt { font-size:.88rem; line-height:1.4; }
-.visibility-chart dd { margin:.16rem 0 0; color:var(--masthead-gold); font:700 1.95rem/1.16 var(--serif); }
-.visibility-chart dd small { font:500 .92rem var(--sans); color:inherit; }
+.price-comparison { margin:0; border-inline-start:1px solid #f7f2e844; padding-inline-start:clamp(1rem,3vw,2.6rem); }
+.price-comparison figcaption { font-size:.89rem; color:var(--ivory); font-weight:650; }
+.price-comparison a { display:inline-block; font-size:.85rem; margin-top:.85rem; }
+.price-comparison dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem 1.15rem; margin:.7rem 0 0; background:transparent; border:0; }
+.price-comparison dl div { border-top:1px solid #f7f2e845; padding-top:.5rem; }
+.price-comparison :is(dt,dd) { padding:0; border:0; overflow-wrap:anywhere; }
+.price-comparison dt { font-size:.88rem; line-height:1.4; }
+.price-comparison dd { margin:.16rem 0 0; color:var(--masthead-gold); font:700 1.95rem/1.16 var(--serif); }
 
 .news-bulletin { display:block; margin:1.6rem 0; padding:0 0 1rem; border-bottom:1px solid var(--line); }
 .news-bulletin h2 { margin:0; font-size:clamp(1.45rem,2.4vw,2rem); }
@@ -89,10 +88,9 @@ main[data-page="newsroom"] .news-list h3 { font-size:clamp(1.3rem,1.8vw,1.56rem)
 }
 @media(max-width:720px) {
   .news-lead { grid-template-columns:1fr; gap:1rem; }
-  .visibility-chart { border:0; padding:0; position:relative; }
-  .visibility-chart svg { position:absolute; width:32%; max-width:7rem; top:-.6rem; right:0; }
-  .visibility-chart dl { margin-top:.6rem; }
-  .visibility-chart dd { font-size:1.45rem; }
+  .price-comparison { border:0; padding:0; position:relative; }
+  .price-comparison dl { margin-top:.6rem; }
+  .price-comparison dd { font-size:1.45rem; }
   .news-lead p { font-size:.94rem; }
 }
 @media(max-width:600px) {
