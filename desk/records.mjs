@@ -223,3 +223,23 @@ export function update(base,last,result,now) {
   }
   return {...heartbeat,checked_at:time,sources:result.health,items:[...extra.values()]};
 }
+
+export async function runAlarm(store,load,collect=scan,start=Date.now()) {
+  const last=await store.get("public");
+  // Reserve the next cycle before the first network call. Confirm the timer twice at setup.
+  await store.setAlarm(start+(last?.checked_at ? 7200000 : 120000));
+  try {
+    const raw=await load();
+    check(raw.ok);
+    const base=JSON.parse((await raw.text()).replace(/^window\.punjabNews\s*=\s*/,"").replace(/;\s*$/,""));
+    const result=await collect(start);
+    const next=update(base,last,result,start);
+    if(result.health.slice(0,3).every(s=>!s.ok)) await store.setAlarm(start+1800000);
+    await store.put("public",next);
+    await store.put("private",result.leads.slice(0,50));
+    console.log("Punjab source check",JSON.stringify(result.health),"review leads",result.leads.length);
+  } catch(error) {
+    console.error("Check failed",error.name);
+    await store.setAlarm(start+1800000);
+  }
+}
