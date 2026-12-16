@@ -1,7 +1,7 @@
 name: Punjab Index newsroom
 on:
   schedule:
-    - cron: '13 */2 * * *'
+    - cron: '34 */2 * * *'
   workflow_dispatch:
     inputs:
       records:
@@ -41,6 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - name: Record trigger and time
+        run: |
+          echo "Trigger $GITHUB_EVENT_NAME · $(date -u '+%F %R UTC') · run $GITHUB_RUN_NUMBER" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
