@@ -13,16 +13,18 @@ from auction import auction_card, reconcile
 from feeds import IST, metadata
 from notices import NoticeLinks, PDF
 from sources import ABP, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fetch
+from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
+import prices
 
 
 TOPICS = {
     "elections": r"\b(?:elections?|polls?|ballots?|nomination|voters?|bypolls?|electoral|eci|campaign|candidate)\b|ਚੋਣ|ਵੋਟ|ਉਮੀਦਵਾਰ|ਨਾਮਜ਼ਦ",
-    "economy": r"\b(?:budget|revenue|trade|exports?|tax|inflation|procurement|subsidy|debt|borrowing|msp|gst|jobs?|investment|employment)\b|ਬਜਟ|ਕਰਜ਼|ਨਿਵੇਸ਼|ਰੁਜ਼ਗਾਰ|ਮਹਿੰਗਾਈ|ਖ਼ਰੀਦ",
+    "economy": r"\b(?:budget|revenue|trade|exports?|tax|inflation|procurement|subsidy|debt|borrowing|msp|gst|jobs?|investment|employment|remittances?|wages?|gdp|gsdp)\b|ਬਜਟ|ਕਰਜ਼|ਨਿਵੇਸ਼|ਰੁਜ਼ਗਾਰ|ਮਹਿੰਗਾਈ|ਖ਼ਰੀਦ",
     "politics": r"\b(?:assembly|minister|mla|aap|bjp|congress|akali|cabinet|legislative|vidhan sabha|punjab govt)\b|ਵਿਧਾਨ ਸਭਾ|ਮੰਤਰੀ|ਕਾਂਗਰਸ|ਅਕਾਲੀ|ਭਾਜਪਾ|ਵਿਧਾਇਕ",
     "statistics": r"\b(?:survey|census|statistics|quarterly|literacy rate|unemployment)\b|ਜਨਗਣਨਾ|ਅੰਕੜੇ|ਬੇਰੁਜ਼ਗਾਰੀ",
 }
 EXCLUDE = re.compile(r"\b(?:pakistan|lahore|weather|fog|sports?|cricket|cinema|bollywood|horoscope)\b|ਧੁੰਦ|ਮੌਸਮ|ਕ੍ਰਿਕਟ|ਲਾਹੌਰ", re.I)
-RISK = re.compile(r"alleg|accus|arrest|charges?|court|scam|fraud|death|resign|murder|violence|religio|gurdwara|communal|ਵਿਵਾਦ|ਮੌਤ|ਇਲਜ਼ਾਮ|ਦੋਸ਼|ਅਸਤੀਫ਼|ਗ੍ਰਿਫ਼ਤਾਰ", re.I)
+RISK = re.compile(r"alleg|accus|arrest|charges?|court|scam|fraud|death|resign|murder|violence|religio|gurdwara|communal|bribe|corrupt|convict|defam|exit poll|disqualif|hate speech|rumou?r|investigat|rape|minor girl|suicide|ਵਿਵਾਦ|ਮੌਤ|ਇਲਜ਼ਾਮ|ਦੋਸ਼|ਅਸਤੀਫ਼|ਗ੍ਰਿਫ਼ਤਾਰ|ਭ੍ਰਿਸ਼ਟ|ਰਿਸ਼ਵਤ|ਅਦਾਲਤ|ਅਫ਼ਵਾਹ|ਹਿੰਸਾ|ਕਤਲ", re.I)
 RBI_LINK = re.compile(r"https://www\.rbi\.org\.in/scripts/BS_PressReleaseDisplay\.aspx\?prid=\d+", re.I)
 SHORT = "result of yield/price based auction of state government securities"
 FULL = "state government securities - full auction result"
@@ -38,16 +40,27 @@ def review_entry(publisher, topic, day, title, url):
     return dict(ref=identity, publisher=publisher, topic=topic, date=day, title=title, url=url)
 
 
+READERS = {
+    TRIBUNE: dict(hosts={"www.tribuneindia.com", "tribuneindia.com", "publish.tribuneindia.com"},expected="The Tribune"),
+    ABP: dict(hosts={"punjabi.abplive.com"},expected="ਪੰਜਾਬ",punjabi=True,channel_home="https://punjabi.abplive.com/"),
+    GV: dict(hosts={"globalvoices.org"},expected="Global Voices"),
+    DIALOGUE: dict(hosts={"dialogue.earth"},expected="Dialogue Earth"),
+    UKVI: dict(hosts={"www.gov.uk"},expected="visas",atom=True),
+    IRCC: dict(hosts={"www.canada.ca","canada.ca"},expected="Citizenship Canada",atom=True),
+}
+LOCAL = re.compile(r"\b(?:Amritsar|Ludhiana|Hoshiarpur|Jalandhar|Bathinda|Patiala|Mohali|Sangrur|Indian Punjab|Punjab,? India)\b",re.I)
+
+
 def media(raw, publisher, today):
-    options = (dict(hosts={"www.tribuneindia.com", "tribuneindia.com", "publish.tribuneindia.com"}, expected="The Tribune")
-               if publisher == TRIBUNE else dict(hosts={"punjabi.abplive.com"}, expected="ਪੰਜਾਬ",
-                                                punjabi=True, channel_home="https://punjabi.abplive.com/"))
-    records = list(metadata(raw, regional=True, **options))
+    records = list(metadata(raw, regional=True, **READERS[publisher]))
     if not records:
         raise ValueError("No dated records")
     for row in records:
         title = row["title"]
-        if not recent(row["date"], today, 3) or EXCLUDE.search(title):
+        if not recent(row["date"], today, 3 if publisher in (TRIBUNE,ABP) else 7) or EXCLUDE.search(title):
+            continue
+        if (publisher not in (TRIBUNE, ABP) and not LOCAL.search(title)
+                and not (publisher == GV and re.search(r"\bPunjab\b",title,re.I))):
             continue
         if re.search(r'[\s<>()"\x00-\x1f\\]', row["url"]) or len(row["url"]) > 550:
             continue
@@ -142,20 +155,24 @@ def auctions(raw, today, review):
                 review.append(review_entry(RBI, "economy", day, "Check auction records", url))
 
 
-def scan(raw, today, get=fetch):
+def scan(raw, today, get=fetch, known=None):
     review, candidates, health = [], [], []
-    for source in SOURCES:
+    for source in (*SOURCES,MOSPI):
         try:
             payload = raw[source]
             if source == ASSEMBLY:
                 candidates.extend(list(assembly(payload, today, review, get)))
             elif source == RBI:
                 candidates.extend(list(auctions(payload, today, review)))
+            elif source == MOSPI:
+                candidates.append(prices.card(payload,today,known or {}))
             else:
                 review.extend(list(media(payload, source, today)))
             ok = True
         except Exception as exc:
             print("Source unavailable", source, type(exc).__name__)
+            if source == MOSPI and source in raw:
+                review.append(review_entry(source,"statistics",today.isoformat(),"Check CPI reconciliation or revision",prices.PORTAL))
             ok = False
         health.append(dict(name=source, ok=ok))
     return candidates, list({r["url"]:r for r in review}.values()), health
@@ -169,21 +186,51 @@ def groups(entries):
         "congress": "congress|ਕਾਂਗਰਸ", "farmers": "farmers|ਕਿਸਾਨ", "debt": "debt|ਕਰਜ਼",
         "ludhiana": "ludhiana|ਲੁਧਿਆਣਾ", "jalandhar": "jalandhar|ਜਲੰਧਰ",
         "amritsar": "amritsar|ਅੰਮ੍ਰਿਤਸਰ", "patiala": "patiala|ਪਟਿਆਲਾ",
+        "inflation": "inflation|ਮਹਿੰਗਾਈ", "seats": r"\bseats?\b|ਸੀਟ",
+        "turnout": "turnout|ਮਤਦਾਨ",
+        "aap": r"\baap\b|ਆਮ ਆਦਮੀ ਪਾਰਟੀ", "bjp": r"\bbjp\b|ਭਾਜਪਾ",
     }
     def terms(row):
         title = row["title"].casefold()
         return ({term for term, pattern in aliases.items() if re.search(pattern, title)}
                 | (set(re.findall(r"[a-z]{5,}", title)) - {"punjab", "minister", "after", "about", "under", "state", "punjabi"}))
-    for i, row in enumerate(entries):
+    tagged = {r["ref"]:terms(r) for r in entries}
+    for row in entries:
         matches = []
-        for other in entries[:i]:
+        for other in entries:
             if row["publisher"] == other["publisher"] or row["topic"] != other["topic"]:
                 continue
             if abs((date.fromisoformat(row["date"])-date.fromisoformat(other["date"])).days) > 1:
                 continue
-            if len(terms(row) & terms(other)) >= 2:
+            if len(tagged[row["ref"]] & tagged[other["ref"]]) >= 2:
                 matches.append(other["ref"])
         yield row, matches
+
+
+MEASURE = re.compile(r"(?<![\w.,])(\d+(?:,\d{2,3})*(?:\.\d+)?)\s*(%|per cent\b|percent\b|ਫ਼ੀਸਦੀ|ਫੀਸਦੀ|ਪ੍ਰਤੀਸ਼ਤ|crores?\b|ਕਰੋੜ|seats?\b|ਸੀਟਾਂ|ਸੀਟ)",re.I)
+
+
+def measures(title):
+    from decimal import Decimal
+    result = {}
+    for m in MEASURE.finditer(title.translate(str.maketrans("੦੧੨੩੪੫੬੭੮੯","0123456789"))):
+        suffix = m[2].lower()
+        # Do not compare incompatible scales, signed rates or percentage points.
+        if re.search(r"[-−+]\s*$",m.string[:m.start()]) or re.match(r"\s*(?:points?|ਅੰਕ)",m.string[m.end():],re.I):
+            continue
+        unit = "crore" if suffix.startswith(("crore","ਕਰੋੜ")) else "seats" if suffix.startswith(("seat","ਸੀਟ")) else "%"
+        result.setdefault(unit,set()).add(Decimal(m[1].replace(",","")))
+    return result
+
+
+def compare(a,b):
+    left,right = measures(a["title"]),measures(b["title"])
+    units = sorted(left.keys() & right.keys())
+    if not units:
+        return "topic only"
+    if any(left[u] != right[u] for u in units):
+        return "check differing figures"
+    return "same figures, check origin and scope"
 
 
 def report(review, health, warnings, now):
@@ -197,13 +244,22 @@ def report(review, health, warnings, now):
              "To publish reviewed copy, choose **Run workflow** on the production branch. Enter the record ID(s) and original English and Punjabi copy. Leaving the fields empty runs a check only.",
              "|Published|Topic|Evidence|ID|Review|Possible match|","|---|---|---|---|---|---|"]
     start = len(lines) - 2
+    by_id = {r["ref"]:r for r in review}
+    attention = 0
     for row, matches in groups(review):
+        comparisons = [m+" ("+compare(row,by_id[m])+")" for m in matches]
         url = quote(row["url"], safe=":/?=&%.-_")
         flag = "Sensitive" if RISK.search(row["title"]) else "Read source"
         if row["title"].startswith("Check "):
             flag = "Evidence gap"
         excerpt = " ".join(re.findall(r"[\w\u0a00-\u0a7f]+", row["title"])[:9])[:90].replace("_", " ")
-        lines.append(f'|{row["date"]}|{row["topic"]}|[{row["publisher"]}]({url}) · {excerpt}|`{row["ref"]}`|{flag}|{", ".join(matches)}|')
+        if any("differing" in m for m in comparisons):
+            flag = "Hold · reconcile figures"
+        if flag != "Read source":
+            attention += 1
+        lines.append(f'|{row["date"]}|{row["topic"]}|[{row["publisher"]}]({url}) · {excerpt}|`{row["ref"]}`|{flag}|{", ".join(comparisons)}|')
+    if attention:
+        print(f"::warning title=Editorial exceptions::{attention} leads require review before use. See private run summary.")
     questions = {
         "politics": ("assembly-members", "Did a proposal reach a vote? Check the proceedings and any commencement notice before reporting a change in law."),
         "elections": ("election-watch", "Check constituency, election type and dates. Separate a party announcement from an accepted nomination and any final result."),
@@ -246,13 +302,17 @@ def approval(review, env):
             raise ValueError("Both languages required")
         if any(len(s)>max_len or len(s.split())>80 or re.search(r"[<>\x00-\x1f]|https?://", s) for s in pair):
             raise ValueError("Use concise plain text")
+        if measures(pair[0]) != measures(pair[1]):
+            raise ValueError("Check figures across language editions")
+    if len(selected) < 2 and any(RISK.search(t) for t in title+summary):
+        raise ValueError("Sensitive copy needs additional evidence")
     return dict(id="editor-"+sha256("|".join(sorted(set(refs))).encode()).hexdigest()[:20],
                 date=max(r["date"] for r in selected), kind="approved", category=topic, title=title, summary=summary,
                 sources=[dict(name=r["publisher"],url=r["url"]) for r in selected])
 
 
 def merge(previous, cards, today):
-    known = {r["id"]:r for r in previous if not r.get("desk") or recent(r["date"], today, 30)}
+    known = {r["id"]:r for r in previous if not r.get("desk") or recent(r["date"], today, 45 if r.get("period") else 30)}
     warnings = []
     for card in cards:
         old = known.get(card["id"])
@@ -276,7 +336,8 @@ def run(root, now):
     if sha256(file.read_bytes()).hexdigest() != inventory["files"][FEED]:
         raise ValueError("Unexpected release inventory")
     prev = json.loads(file.read_text(encoding="utf8").partition("=")[2].strip().removesuffix(";"))
-    cards, review, health = scan(collect(), now.date())
+    known = {r["id"]: r["date"] for r in prev["items"]}
+    cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(), known=known)
     approved = approval(review, os.environ)
     if approved:
         cards.insert(0, approved)
@@ -285,8 +346,8 @@ def run(root, now):
     review = [r for r in review if r["url"] not in seen]
     report(review, health, warnings, now)
     print("RESULT", len(cards), "qualified records,", len(review), "private review leads,", len(warnings), "held changes")
-    if not any(h["ok"] for h in health[:2]) and not approved:
-        raise RuntimeError("Both official sources unavailable. Preserving last edition.")
+    if not any(h["ok"] for h in health if h["name"] in (ASSEMBLY,RBI,MOSPI)) and not approved:
+        raise RuntimeError("Official sources unavailable. Preserving last edition.")
     last = datetime.fromisoformat(prev["checked_at"]).astimezone(IST)
     if items != prev["items"] or (now-last) >= timedelta(hours=12):
         data = dict(cloud=True, checked_at=now.isoformat(timespec="seconds"), sources=health, items=items)

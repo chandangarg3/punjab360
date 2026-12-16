@@ -8,11 +8,22 @@ ASSEMBLY = "Punjab Legislative Assembly"
 RBI = "Reserve Bank of India"
 TRIBUNE = "The Tribune Punjab"
 ABP = "ABP Sanjha"
+MOSPI = "MoSPI · CPI"
+UKVI = "UK Visas and Immigration"
+IRCC = "Immigration, Refugees and Citizenship Canada"
+GV = "Global Voices India"
+DIALOGUE = "Dialogue Earth"
 SOURCES = {
     ASSEMBLY: "https://pvs.neva.gov.in/",
     RBI: "https://www.rbi.org.in/pressreleases_rss.xml",
     TRIBUNE: "https://publish.tribuneindia.com/state/punjab/feed/",
     ABP: "https://punjabi.abplive.com/district/feed",
+    GV: "https://globalvoices.org/-/world/south-asia/india/feed/",
+    DIALOGUE: "https://dialogue.earth/en/feed/",
+    UKVI: "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=uk-visas-and-immigration",
+    IRCC: ("https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentofcitizenshipandimmigration"
+           "&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom"
+           "&atomtitle=Immigration,%20Refugees%20and%20Citizenship%20Canada"),
 }
 
 
@@ -33,10 +44,10 @@ def fetch(url, limit=2_000_000):
         return raw
 
 
-def collect():
+def collect(extra=None):
     results = {}
     with ThreadPoolExecutor(max_workers=5) as pool:
-        futures = {name: pool.submit(fetch, url) for name, url in SOURCES.items()}
+        futures = {name: pool.submit(fetch, url) for name, url in (SOURCES | (extra or {})).items()}
         for name, job in futures.items():
             try:
                 results[name] = job.result()

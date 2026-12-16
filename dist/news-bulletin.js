@@ -67,7 +67,48 @@
     return (words.length > 359 && breakAt > 0 ? clipped.slice(0, breakAt) : clipped) + "…";
   }
 
+  function priceChart(item) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(item.period) ||
+        ![item.rates,item.prior].every(a => Array.isArray(a) && a.length === 4 &&
+          a.every(v => Number.isFinite(v) && Math.abs(v) < 100))) return;
+    const [year, month] = item.period.split("-").map(Number);
+    const period = delta => {
+      const d = new Date(Date.UTC(year,month-1+delta,1));
+      return pa ? months[d.getUTCMonth()] + " " + d.getUTCFullYear()
+        : d.toLocaleDateString("en-IN",{month:"short",year:"numeric",timeZone:"UTC"});
+    };
+    const chart = element("figure","","cpi-shift");
+    chart.append(element("figcaption",label("Annual inflation · change in percentage points",
+      "ਸਾਲਾਨਾ ਮਹਿੰਗਾਈ ਦਰ · ਪ੍ਰਤੀਸ਼ਤ ਅੰਕਾਂ ਵਿੱਚ ਬਦਲਾਅ")));
+    const note = element("small",period(-1) + " → " + period(0) + " · ");
+    const link = element("a","MoSPI");
+    link.href = "https://esankhyiki.mospi.gov.in/macroindicators?product=cpi&tab=api";
+    note.append(link," · 2024 = 100");
+    chart.append(note);
+    const names = [label("Punjab","ਪੰਜਾਬ"),label("India","ਭਾਰਤ"),label("Rural Punjab","ਪੇਂਡੂ ਪੰਜਾਬ"),label("Urban Punjab","ਸ਼ਹਿਰੀ ਪੰਜਾਬ")];
+    const deltas = item.rates.map((v,i) => Math.round(v*100)-Math.round(item.prior[i]*100));
+    const max = Math.max(1,...deltas.map(Math.abs));
+    deltas.forEach((v,i) => {
+      const row = element("div","","cpi-row");
+      const reading = element("span",names[i]);
+      reading.append(element("small",item.prior[i].toFixed(2)+"% → "+item.rates[i].toFixed(2)+"%"));
+      const rail = element("span","","cpi-axis");
+      rail.setAttribute("aria-hidden","true");
+      const bar = document.createElement("i");
+      bar.style.width = 50*Math.abs(v)/max+"%";
+      bar.style[v < 0 ? "right":"left"] = "50%";
+      rail.append(bar);
+      row.append(reading,rail,element("strong",(v>0?"+":"")+(v/100).toFixed(2)));
+      chart.append(row);
+    });
+    return chart;
+  }
   function addImage(card, item) {
+    if (item.related === "prices") {
+      const graphic = priceChart(item);
+      if (graphic) card.append(graphic);
+      return;
+    }
     if (item.related === "borrowing" && item.amounts?.length === 2) {
       const [total, allotted] = item.amounts;
       if (!Number.isFinite(total) || !Number.isFinite(allotted) || total <= 0 || allotted < 0 || allotted > total) return;
@@ -165,7 +206,17 @@
       if (unavailable.length) messages.push(label("Unavailable at last check", "ਆਖ਼ਰੀ ਜਾਂਚ ਵੇਲੇ ਅਣਉਪਲਬਧ") + " · " + unavailable.map(s => s.name).join(", "));
     }
     const seen = new Set();
-    const items = [...briefs, ...(feed?.items || [])].filter(item =>
+    const updates = feed?.items || [];
+    const series = updates.find(r => r.desk && r.kind === "official" && r.related === "prices" && r.id === panel.dataset.lead);
+    const lead = document.querySelector("#lead-story .price-comparison");
+    if (lead && series && !lead.querySelector(".cpi-shift")) {
+      const graphic = priceChart(series);
+      if (graphic) {
+        lead.querySelector("dl").after(graphic);
+      }
+    }
+    const items = [...briefs.map(b => series && b.id === series.id ? series : b),
+      ...updates.filter(i => !briefs.some(b => b.id === i.id))].filter(item =>
       ["official", "approved"].includes(item.kind) && Object.hasOwn(categories, item.category) && item.title?.[lang] && item.summary?.[lang] &&
       item.sources?.some(source => /^https?:\/\//i.test(source.url)) && Number.isFinite(Date.parse(item.date))
     ).filter(item => {
@@ -191,7 +242,8 @@
       const card = document.createElement("div");
       const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
       addImage(card, item);
-      card.append(element("p", categories[item.category][lang] + " · " + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),
+      const observed = item.observed ? label("First checked ","ਪਹਿਲੀ ਜਾਂਚ ") : "";
+      card.append(element("p", categories[item.category][lang] + " · " + observed + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),
         element("h3", item.title[lang]), element("p", shortSummary(item.summary[lang])));
       const sources = element("p", type + " · ", "news-meta news-sources");
       let count = 0;

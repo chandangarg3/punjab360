@@ -47,6 +47,16 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Confirm previous bulletin reached Cloudflare
+        if: github.event_name == 'schedule'
+        run: |
+          expected=$(sha256sum dist/newsroom-feed.js | cut -d' ' -f1)
+          if curl -fsS --max-time 10 -H "Cache-Control: no-cache" https://the-punjab-index.cg1.workers.dev/newsroom-feed.js -o "$RUNNER_TEMP/live.js" && echo "$expected  $RUNNER_TEMP/live.js" | sha256sum -c -; then
+            echo "Cloudflare served the previous verified edition." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Previous bulletin could not be verified on Cloudflare. Check deployment lag."
+            echo "Check the previous deployment on Cloudflare." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Check publication rules
         run: python3 -B desk/test_desk.py
       - name: Check sources and prepare verified updates

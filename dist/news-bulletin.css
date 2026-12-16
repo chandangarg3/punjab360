@@ -123,6 +123,17 @@ main[data-page="newsroom"] .news-list h3 { font-size:clamp(1.3rem,1.8vw,1.56rem)
 .auction-chart i { background:#956929; }
 .auction-chart span:last-of-type i { background:var(--forest); }
 .auction-chart small { display:block; margin-top:.45rem; font-variant-numeric:tabular-nums; }
+.cpi-shift { margin:1rem 0 0; font-size:.87rem; font-variant-numeric:tabular-nums; }
+.cpi-shift figcaption { font-weight:700; color:inherit; }
+.cpi-shift small { display:block; font-size:.8rem; color:inherit; }
+.news-lead .cpi-shift small { color:#e2ede7; }
+.cpi-row { display:grid; grid-template-columns:minmax(7.2rem,auto) minmax(2rem,1fr) 3.25rem; align-items:center; gap:.4rem; padding:.35rem 0; border-bottom:1px solid #123d3c28; }
+.cpi-row strong { text-align:right; }
+.cpi-axis { position:relative; height:1rem; background:linear-gradient(currentColor,currentColor) center/1px 100% no-repeat; }
+.cpi-axis i { position:absolute; height:.4rem; top:.3rem; background:var(--forest); }
+.news-lead .cpi-axis i { background:var(--masthead-gold); }
+.news-lead .cpi-row { border-color:#f7f2e840; }
+.news-lead .cpi-shift a { margin:0; font-size:inherit; }
 .news-list figure img {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.15rem}
 .news-list figcaption {color:#445c51;font-size:.76rem;margin:.35rem 0}
 .news-list figcaption a {color:inherit}
