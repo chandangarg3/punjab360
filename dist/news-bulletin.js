@@ -32,6 +32,8 @@
     list.before(filters);
   }
   let feed;
+  let supplement;
+  let nextCheck = 0;
   let busy = false;
   let failed = false;
   let previousRender;
@@ -196,17 +198,24 @@
     const messages = [];
     if (navigator.onLine === false) messages.push(label("Offline", "ਇੰਟਰਨੈੱਟ ਬੰਦ ਹੈ"));
     if (failed) messages.push(label("Could not refresh the bulletin.", "ਬੁਲੇਟਿਨ ਅਪਡੇਟ ਨਹੀਂ ਹੋ ਸਕਿਆ।"));
-    const checked = Date.parse(feed?.checked_at);
+    const latest = Date.parse(supplement?.checked_at) > (Date.parse(feed?.checked_at) || 0) ? supplement : feed;
+    const checked = Date.parse(latest?.checked_at);
     if (Number.isFinite(checked)) {
-      messages.push((feed.cloud ? label("Bulletin updated", "ਬੁਲੇਟਿਨ ਅੱਪਡੇਟ") : label("Feed checked", "ਫੀਡ ਦੀ ਜਾਂਚ")) + " · " + dateLabel(checked, true) + " IST");
+      messages.push((latest === supplement ? label("Sources checked","ਸਰੋਤਾਂ ਦੀ ਜਾਂਚ") : feed.cloud ? label("Bulletin updated", "ਬੁਲੇਟਿਨ ਅੱਪਡੇਟ") : label("Feed checked", "ਫੀਡ ਦੀ ਜਾਂਚ")) + " · " + dateLabel(checked, true) + " IST");
       const days = Math.floor((Date.now() - checked) / 86400000);
       if (days > 0) messages.push(label(days === 1 ? "1 day ago" : days + " days ago", days + " ਦਿਨ ਪਹਿਲਾਂ"));
-      else if (!feed.cloud && Date.now() - checked > 3600000) messages.push(label("Over an hour ago", "ਇੱਕ ਘੰਟੇ ਤੋਂ ਵੱਧ ਪਹਿਲਾਂ"));
-      const unavailable = feed.sources.filter(source => !source.ok);
+      else if (Date.now() - checked > 4*3600000) messages.push(label("Over four hours ago", "ਚਾਰ ਘੰਟਿਆਂ ਤੋਂ ਵੱਧ ਪਹਿਲਾਂ"));
+      const unavailable = latest.sources.filter(source => !source.ok);
       if (unavailable.length) messages.push(label("Unavailable at last check", "ਆਖ਼ਰੀ ਜਾਂਚ ਵੇਲੇ ਅਣਉਪਲਬਧ") + " · " + unavailable.map(s => s.name).join(", "));
     }
     const seen = new Set();
-    const updates = feed?.items || [];
+    const updates = [...(feed?.items || [])];
+    for (const extra of supplement?.items || []) {
+      if (extra.kind !== "official" || !extra.desk || !["assembly","borrowing","prices"].includes(extra.related)) continue;
+      const index = updates.findIndex(i => i.id === extra.id);
+      if (index < 0) updates.push(extra);
+      else if (updates[index].kind === "official" && updates[index].phase === "agenda" && extra.phase === "close") updates[index] = extra;
+    }
     const series = updates.find(r => r.desk && r.kind === "official" && r.related === "prices" && r.id === panel.dataset.lead);
     const lead = document.querySelector("#lead-story .price-comparison");
     if (lead && series && !lead.querySelector(".cpi-shift")) {
@@ -274,8 +283,24 @@
     list.replaceChildren(fragment);
     panel.dataset.newsReady = "";
   }
+  async function refreshSupplement() {
+    if (!window.fetch || !document.baseURI.startsWith("https://") || Date.now() < nextCheck) return;
+    nextCheck = Date.now() + 60000;
+    try {
+      const response = await window.fetch(new URL("newsroom-live.json", new URL(panel.dataset.newsFeed, document.baseURI)),
+        {credentials:"omit", signal:AbortSignal.timeout(12000)});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data.trigger !== "cloudflare-alarm" || !Array.isArray(data.sources) || !Array.isArray(data.items) ||
+          !Number.isFinite(Date.parse(data.checked_at)) || Date.parse(data.checked_at) < Date.now()-86400000) return;
+      supplement = data;
+      nextCheck = Math.min(Date.now()+900000, Date.parse(data.next_check) || nextCheck);
+      render();
+    } catch { /* The approved static edition is always available independently. */ }
+  }
   function refresh() {
     if (busy || document.hidden) return;
+    refreshSupplement();
     busy = true;
     const script = document.createElement("script");
     const target = new URL(panel.dataset.newsFeed, document.baseURI);
