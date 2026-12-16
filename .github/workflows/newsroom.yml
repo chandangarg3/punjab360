@@ -1,0 +1,23 @@
+name: Punjab Index newsroom
+on:
+  workflow_dispatch:
+  push:
+    branches: [approved-preview]
+    paths: ['.github/workflows/newsroom.yml', 'desk/**']
+permissions:
+  contents: read
+concurrency:
+  group: punjab-index-desk
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'chandangarg3/punjab360' && github.ref == 'refs/heads/approved-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: desk
+      - name: Verify public feed access
+        run: python3 -B desk/sources.py
