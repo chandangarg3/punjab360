@@ -1,11 +1,37 @@
 name: Punjab Index newsroom
 on:
+  schedule:
+    - cron: '13 */2 * * *'
   workflow_dispatch:
+    inputs:
+      records:
+        description: "Review IDs separated by spaces. Leave blank to scan only."
+        type: string
+      topic:
+        type: choice
+        description: Reviewed topic
+        options: [politics, economy, elections, statistics]
+      title_en:
+        description: English headline
+        type: string
+      title_pa:
+        description: Punjabi headline
+        type: string
+      text_en:
+        description: English brief (360 characters and 80 words maximum)
+        type: string
+      text_pa:
+        description: Punjabi brief (360 characters and 80 words maximum)
+        type: string
+      verified:
+        type: boolean
+        default: false
+        description: "I checked original evidence, independence, rights, both editions and sensitive claims. Publish this copy."
   push:
     branches: [approved-preview]
     paths: ['.github/workflows/newsroom.yml', 'desk/**']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: punjab-index-desk
   cancel-in-progress: false
@@ -18,6 +44,29 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-          sparse-checkout: desk
-      - name: Verify public feed access
-        run: python3 -B desk/sources.py
+      - name: Check publication rules
+        run: python3 -B desk/test_desk.py
+      - name: Check sources and prepare verified updates
+        env:
+          RECORD_IDS: ${{ inputs.records }}
+          DESK_TOPIC: ${{ inputs.topic }}
+          TITLE_EN: ${{ inputs.title_en }}
+          TITLE_PA: ${{ inputs.title_pa }}
+          TEXT_EN: ${{ inputs.text_en }}
+          TEXT_PA: ${{ inputs.text_pa }}
+          VERIFIED: ${{ inputs.verified }}
+        run: python3 -B desk/desk.py
+      - name: Verify public release
+        run: |
+          if ! git diff --quiet -- dist/newsroom-feed.js; then
+            python3 -B verify_release.py
+          fi
+      - name: Publish only changed public bulletin and manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- dist/newsroom-feed.js; then exit 0; fi
+          git add -- dist/newsroom-feed.js release.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update verified bilingual Punjab bulletin"
+          gh auth setup-git
+          git push origin HEAD:approved-preview

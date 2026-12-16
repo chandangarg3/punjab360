@@ -8,15 +8,11 @@ ASSEMBLY = "Punjab Legislative Assembly"
 RBI = "Reserve Bank of India"
 TRIBUNE = "The Tribune Punjab"
 ABP = "ABP Sanjha"
-DAILY = "ECB reference rates"
-HISTORY = "ECB historical rates"
 SOURCES = {
     ASSEMBLY: "https://pvs.neva.gov.in/",
     RBI: "https://www.rbi.org.in/pressreleases_rss.xml",
     TRIBUNE: "https://publish.tribuneindia.com/state/punjab/feed/",
     ABP: "https://punjabi.abplive.com/district/feed",
-    DAILY: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
-    HISTORY: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
 }
 
 

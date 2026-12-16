@@ -14,6 +14,8 @@
     statistics: ["Statistics", "ਅੰਕੜੇ"],
   };
   const contextLinks = {
+    borrowing: ["state-debt.html", "How Punjab’s debt is measured", "ਪੰਜਾਬ ਦੇ ਕਰਜ਼ੇ ਦਾ ਹਿਸਾਬ"],
+    assembly: ["assembly-members.html", "Assembly records", "ਵਿਧਾਨ ਸਭਾ ਦੇ ਰਿਕਾਰਡ"],
     prices: ["numbers.html#prices", "Compare inflation rates", "ਮਹਿੰਗਾਈ ਦਰਾਂ ਦੀ ਤੁਲਨਾ ਕਰੋ"],
     "flood-housing": ["public-services.html#flood-housing", "Compare the housing targets", "ਘਰਾਂ ਦੇ ਟੀਚਿਆਂ ਦੀ ਤੁਲਨਾ ਕਰੋ"],
     "rupnagar-screening": ["public-services.html#rupnagar-screening", "View the screening record", "ਜਾਂਚ ਦੇ ਵੇਰਵੇ ਵੇਖੋ"]
@@ -66,6 +68,26 @@
   }
 
   function addImage(card, item) {
+    if (item.related === "borrowing" && item.amounts?.length === 2) {
+      const [total, allotted] = item.amounts;
+      if (!Number.isFinite(total) || !Number.isFinite(allotted) || total <= 0 || allotted < 0 || allotted > total) return;
+      const graphic = document.createElement("figure");
+      graphic.className = "auction-chart";
+      graphic.append(element("figcaption", label("Punjab securities · ₹ crore · RBI", "ਪੰਜਾਬ ਦੀਆਂ ਪ੍ਰਤੀਭੂਤੀਆਂ · ₹ ਕਰੋੜ · RBI")));
+      const format = new Intl.NumberFormat("en-IN", {maximumFractionDigits: 4});
+      for (const [text,value] of [[label("Notified","ਐਲਾਨੀ ਰਕਮ"),total],[label("Allotted","ਅਲਾਟਮੈਂਟ"),allotted]]) {
+        const row = element("div",text);
+        row.append(element("strong",format.format(value)));
+        const bar = document.createElement("span");
+        bar.setAttribute("aria-hidden","true");
+        const fill = document.createElement("i");
+        fill.style.width = (100 * value / total) + "%";
+        bar.append(fill);
+        graphic.append(row,bar);
+      }
+      card.append(graphic);
+      return;
+    }
     if (item.image === "civic-repoll-chart") {
       const figure = document.createElement("figure");
       figure.className = "repoll-chart";
@@ -130,10 +152,10 @@
     if (failed) messages.push(label("Could not refresh the bulletin.", "ਬੁਲੇਟਿਨ ਅਪਡੇਟ ਨਹੀਂ ਹੋ ਸਕਿਆ।"));
     const checked = Date.parse(feed?.checked_at);
     if (Number.isFinite(checked)) {
-      messages.push(label("Feed checked", "ਫੀਡ ਦੀ ਜਾਂਚ") + " · " + dateLabel(checked, true) + " IST");
+      messages.push((feed.cloud ? label("Bulletin updated", "ਬੁਲੇਟਿਨ ਅੱਪਡੇਟ") : label("Feed checked", "ਫੀਡ ਦੀ ਜਾਂਚ")) + " · " + dateLabel(checked, true) + " IST");
       const days = Math.floor((Date.now() - checked) / 86400000);
       if (days > 0) messages.push(label(days === 1 ? "1 day ago" : days + " days ago", days + " ਦਿਨ ਪਹਿਲਾਂ"));
-      else if (Date.now() - checked > 3600000) messages.push(label("Over an hour ago", "ਇੱਕ ਘੰਟੇ ਤੋਂ ਵੱਧ ਪਹਿਲਾਂ"));
+      else if (!feed.cloud && Date.now() - checked > 3600000) messages.push(label("Over an hour ago", "ਇੱਕ ਘੰਟੇ ਤੋਂ ਵੱਧ ਪਹਿਲਾਂ"));
       const unavailable = feed.sources.filter(source => !source.ok);
       if (unavailable.length) messages.push(label("Unavailable at last check", "ਆਖ਼ਰੀ ਜਾਂਚ ਵੇਲੇ ਅਣਉਪਲਬਧ") + " · " + unavailable.map(s => s.name).join(", "));
     }
