@@ -85,6 +85,11 @@
         bar.append(fill);
         graphic.append(row,bar);
       }
+      const share = (100 * allotted / total).toFixed(1);
+      const gap = format.format(total - allotted);
+      graphic.append(element("small", label(
+        share + "% allotted · ₹" + gap + " crore difference",
+        share + "% ਅਲਾਟਮੈਂਟ · ₹" + gap + " ਕਰੋੜ ਦਾ ਫ਼ਰਕ")));
       card.append(graphic);
       return;
     }

@@ -196,12 +196,26 @@ def report(review, health, warnings, now):
              "Open the original records. A possible match is a lead. Check independence, dates, geography and conflicting figures. Verify sensitive claims separately before release.",
              "To publish reviewed copy, choose **Run workflow** on the production branch. Enter the record ID(s) and original English and Punjabi copy. Leaving the fields empty runs a check only.",
              "|Published|Topic|Evidence|ID|Review|Possible match|","|---|---|---|---|---|---|"]
+    start = len(lines) - 2
     for row, matches in groups(review):
         url = quote(row["url"], safe=":/?=&%.-_")
         flag = "Sensitive" if RISK.search(row["title"]) else "Read source"
-        lines.append(f'|{row["date"]}|{row["topic"]}|[{row["publisher"]}]({url})|`{row["ref"]}`|{flag}|{", ".join(matches)}|')
+        if row["title"].startswith("Check "):
+            flag = "Evidence gap"
+        excerpt = " ".join(re.findall(r"[\w\u0a00-\u0a7f]+", row["title"])[:9])[:90].replace("_", " ")
+        lines.append(f'|{row["date"]}|{row["topic"]}|[{row["publisher"]}]({url}) · {excerpt}|`{row["ref"]}`|{flag}|{", ".join(matches)}|')
+    questions = {
+        "politics": ("assembly-members", "Did a proposal reach a vote? Check the proceedings and any commencement notice before reporting a change in law."),
+        "elections": ("election-watch", "Check constituency, election type and dates. Separate a party announcement from an accepted nomination and any final result."),
+        "economy": ("public-finances", "Compare budget, sanction, disbursement and delivery for the same year. Which costs are recurring? What evidence shows who benefited?"),
+        "statistics": ("numbers", "Check sample, geography, units, base year and revisions. Compare the same period and look for district differences before inferring a statewide effect."),
+    }
+    lines.extend(["", "### Evidence to check before drawing conclusions", ""])
+    for topic in sorted({r["topic"] for r in review}):
+        page, question = questions[topic]
+        lines.append(f"- [{topic.title()}](https://the-punjab-index.cg1.workers.dev/en/{page}) · {question}")
     with open(path, "a", encoding="utf8") as f:
-        f.write("\n\n".join(lines[:6])+"\n\n"+"\n".join(lines[6:])+"\n")
+        f.write("\n\n".join(lines[:start])+"\n\n"+"\n".join(lines[start:])+"\n")
 
 
 def approval(review, env):
@@ -216,6 +230,8 @@ def approval(review, env):
     if not 1 <= len(refs) <= 4 or any(key not in records for key in refs):
         raise ValueError("Evidence changed or expired. Check the newest review list")
     selected = [records[k] for k in sorted(set(refs))]
+    if any(r["title"].startswith("Check ") for r in selected):
+        raise ValueError("Resolve missing or inconsistent evidence before publishing")
     if len({r["publisher"] for r in selected}) != len(selected):
         raise ValueError("Select distinct sources")
     if len(selected) < 2 and (selected[0]["publisher"] not in (ASSEMBLY, RBI) or RISK.search(selected[0]["title"])):
@@ -272,8 +288,6 @@ def run(root, now):
     if not any(h["ok"] for h in health[:2]) and not approved:
         raise RuntimeError("Both official sources unavailable. Preserving last edition.")
     last = datetime.fromisoformat(prev["checked_at"]).astimezone(IST)
-    if items == prev["items"] and (now-last) < timedelta(hours=12) and not warnings:
-        return
     if items != prev["items"] or (now-last) >= timedelta(hours=12):
         data = dict(cloud=True, checked_at=now.isoformat(timespec="seconds"), sources=health, items=items)
         payload = "window.punjabNews = " + json.dumps(data, ensure_ascii=True, separators=(",",":")).replace("<","\\u003c") + ";\n"

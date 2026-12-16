@@ -121,7 +121,8 @@ main[data-page="newsroom"] .news-list h3 { font-size:clamp(1.3rem,1.8vw,1.56rem)
 .auction-chart div { display:flex; justify-content:space-between; gap:.4rem; font-size:.86rem; margin-top:.35rem; }
 .auction-chart span,.auction-chart i { display:block; height:.42rem; background:#deddd0; }
 .auction-chart i { background:#956929; }
-.auction-chart span:last-child i { background:var(--forest); }
+.auction-chart span:last-of-type i { background:var(--forest); }
+.auction-chart small { display:block; margin-top:.45rem; font-variant-numeric:tabular-nums; }
 .news-list figure img {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.15rem}
 .news-list figcaption {color:#445c51;font-size:.76rem;margin:.35rem 0}
 .news-list figcaption a {color:inherit}

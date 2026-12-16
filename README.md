@@ -17,7 +17,7 @@ The project began as an effort to make information about Punjab easier to find a
 - **Election Intelligence Centre** includes an interactive atlas, constituency pages for all 117 Assembly seats and election results. Boundary vintage and regional overlaps are disclosed.
 - **Know Your Politician** provides searchable candidate and politician records with dated source references. Profile detail and current representation require ongoing verification.
 - **Punjab in Numbers**, **Punjab Through Time**, **Punjab Explained** and the **Voter Help Centre** provide statistics, historical context, issue research and voting guidance.
-- **The Punjab Index newsroom** has a local pilot with source monitoring, candidate event matching and a private editorial studio. The public website serves a reviewed snapshot. Scheduled cloud monitoring and model-assisted synthesis remain planned.
+- **The Punjab Index newsroom** checks public sources on a two-hour GitHub Actions schedule. Bilingual Assembly schedule notices and reconciled RBI Punjab auction figures can update the bulletin automatically. Other stories require editorial review. The local pilot supports broader research and private editing.
 - **Accountability tools**, including legislative activity, expenditure and manifesto tracking, remain in development. The project does not provide political endorsements or candidate scores.
 
 The site is under development. Some briefings await editorial approval, and coverage, freshness, translations and source rights vary by subject.
@@ -56,7 +56,7 @@ For the **GitHub static release repository**, serve the committed dist/ director
     python -B verify_release.py
     python -B -m http.server 8000 --bind 127.0.0.1 --directory dist
 
-Building the website or running the local newsroom requires the separately maintained source project.
+Building the website and running the local studio require the separately maintained source project. The private release repository includes a separate cloud desk in `desk/`. The [newsroom workflow](https://github.com/chandangarg3/punjab360/actions/workflows/newsroom.yml) lists recent checks and holds source links for editorial review in each run summary. Only the bulletin and release inventory are updated by the scheduled job.
 
 ## Licensing and sources
 
