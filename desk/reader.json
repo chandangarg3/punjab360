@@ -1,0 +1,87 @@
+{
+  "assembly": {
+    "name": "Punjab Legislative Assembly",
+    "url": "https://pvs.neva.gov.in/"
+  },
+  "rbi": {
+    "name": "Reserve Bank of India",
+    "url": "https://www.rbi.org.in/pressreleases_rss.xml"
+  },
+  "media": [
+    {
+      "name": "The Tribune Punjab",
+      "url": "https://publish.tribuneindia.com/state/punjab/feed/",
+      "hosts": [
+        "publish.tribuneindia.com",
+        "tribuneindia.com",
+        "www.tribuneindia.com"
+      ],
+      "expected": "The Tribune",
+      "regional": true,
+      "india": false
+    },
+    {
+      "name": "ABP Sanjha",
+      "url": "https://punjabi.abplive.com/district/feed",
+      "hosts": [
+        "punjabi.abplive.com"
+      ],
+      "expected": "ਪੰਜਾਬ",
+      "punjabi": true,
+      "channel_home": "https://punjabi.abplive.com/",
+      "regional": true,
+      "india": false
+    },
+    {
+      "name": "Global Voices India",
+      "url": "https://globalvoices.org/-/world/south-asia/india/feed/",
+      "hosts": [
+        "globalvoices.org"
+      ],
+      "expected": "Global Voices",
+      "regional": false,
+      "india": true
+    },
+    {
+      "name": "Dialogue Earth",
+      "url": "https://dialogue.earth/en/feed/",
+      "hosts": [
+        "dialogue.earth"
+      ],
+      "expected": "Dialogue Earth",
+      "regional": false,
+      "india": false
+    },
+    {
+      "name": "UK Visas and Immigration",
+      "url": "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=uk-visas-and-immigration",
+      "hosts": [
+        "www.gov.uk"
+      ],
+      "expected": "visas",
+      "atom": true,
+      "regional": false,
+      "india": false
+    },
+    {
+      "name": "Immigration, Refugees and Citizenship Canada",
+      "url": "https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentofcitizenshipandimmigration&sort=publishedDate&orderBy=desc&publishedDate%3E=2021-07-23&pick=50&format=atom&atomtitle=Immigration,%20Refugees%20and%20Citizenship%20Canada",
+      "hosts": [
+        "canada.ca",
+        "www.canada.ca"
+      ],
+      "expected": "Citizenship Canada",
+      "atom": true,
+      "regional": false,
+      "india": false
+    }
+  ],
+  "topics": {
+    "elections": "\\b(?:elections?|polls?|ballots?|nomination|voters?|bypolls?|electoral|eci|campaign|candidate)\\b|ਚੋਣ|ਵੋਟ|ਉਮੀਦਵਾਰ|ਨਾਮਜ਼ਦ",
+    "economy": "\\b(?:budget|revenue|trade|exports?|tax|inflation|procurement|subsidy|debt|borrowing|msp|gst|jobs?|investment|employment|remittances?|wages?|gdp|gsdp)\\b|ਬਜਟ|ਕਰਜ਼|ਨਿਵੇਸ਼|ਰੁਜ਼ਗਾਰ|ਮਹਿੰਗਾਈ|ਖ਼ਰੀਦ",
+    "politics": "\\b(?:assembly|minister|mla|aap|bjp|congress|akali|cabinet|legislative|vidhan sabha|punjab govt)\\b|ਵਿਧਾਨ ਸਭਾ|ਮੰਤਰੀ|ਕਾਂਗਰਸ|ਅਕਾਲੀ|ਭਾਜਪਾ|ਵਿਧਾਇਕ",
+    "statistics": "\\b(?:survey|census|statistics|quarterly|literacy rate|unemployment)\\b|ਜਨਗਣਨਾ|ਅੰਕੜੇ|ਬੇਰੁਜ਼ਗਾਰੀ"
+  },
+  "exclude": "\\b(?:pakistan|lahore|weather|fog|sports?|cricket|cinema|bollywood|horoscope)\\b|ਧੁੰਦ|ਮੌਸਮ|ਕ੍ਰਿਕਟ|ਲਾਹੌਰ",
+  "local": "\\b(?:Amritsar|Ludhiana|Hoshiarpur|Jalandhar|Bathinda|Patiala|Mohali|Sangrur|Indian Punjab|Punjab,? India)\\b"
+}
