@@ -27,7 +27,10 @@ jobs:
        (github.event.sender.id == github.event.repository.owner.id &&
         github.event.issue.state == 'open' && github.event.issue.user.login == 'github-actions[bot]' &&
         startsWith(github.event.issue.title, '[Review] ') && github.event.changes.body &&
-        contains(github.event.issue.body, '- [x]')))
+        (contains(github.event.issue.body, '- [x]') || contains(github.event.issue.body, '<!-- tpi-approve:'))))
+    env:
+      CONSOLE_PUBLIC_KEY: ${{ vars.CONSOLE_PUBLIC_KEY }}
+      CONSOLE_DEVICE_ISSUE: ${{ vars.CONSOLE_DEVICE_ISSUE }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -84,6 +87,9 @@ jobs:
           python3 -B desk/desk.py guard
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record newsroom safety checks"
           gh auth setup-git
+          python3 -B desk/desk.py before-push
           git push origin HEAD:approved-preview
+          python3 -B desk/desk.py acknowledge
         env:
           GH_TOKEN: ${{ github.token }}
+          REVIEW_TOKEN: ${{ github.token }}

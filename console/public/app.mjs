@@ -1,3 +1,4 @@
+import {reviewDesk} from './review.mjs';
 const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const bytes=s=>new TextEncoder().encode(s);
@@ -48,7 +49,7 @@ async function api(action,data={},signed=false) {
   if(version!==epoch)throw new Error('expired');
   if (!r.headers.get('content-type')?.includes('application/json'))throw new Error('access');
   const out=await r.json();
-  if(!r.ok)throw new Error(out.error||'denied');
+  if(!r.ok)throw new Error(({409:'revision',410:'expired',422:'invalid'})[r.status]||out.error||'denied');
   return out;
 }
 async function request(action,data={},start=null) {
@@ -58,6 +59,7 @@ async function request(action,data={},start=null) {
 }
 function clearPrivate() {
   epoch++;
+  review.clear();
   $('desk').hidden=$('entry').hidden=$('retry').hidden=true;
   $('events').replaceChildren();
   for(const name of ['condition','asof','attempt','success','health','primary','failures','edition','pause'])text(name,'');
@@ -68,7 +70,7 @@ async function safely(fn) {
   if(busy)return;
   busy=true;
   const version=epoch;
-  const buttons=document.querySelectorAll('button');
+  const buttons=Array.from(document.querySelectorAll('button,input,textarea')).filter(b=>!b.disabled);
   buttons.forEach(b=>b.disabled=true);
   try {
     text('message','');
@@ -81,8 +83,23 @@ async function safely(fn) {
       limit:'Too many attempts. Wait a few minutes before retrying.',origin:'Open the console directly on the registered device.'};
     text('message',messages[e.message]||'Connection or verification unavailable. Reconnect and try again.');
     $('retry').hidden=false;
-  } finally {busy=false;buttons.forEach(b=>b.disabled=false)}
+  } finally {busy=false;buttons.forEach(b=>b.disabled=false);review.refresh()}
 }
+function act(fn){
+  return safely(async()=>{
+    try{await fn()}catch(e){
+      const error={revision:'This draft changed. Check the latest version before saving again.',
+        expired:'This card expired. Return to the queue.',invalid:'Check the copy, evidence and checklist.',
+        unavailable:'Review service unavailable. Retry when connected.',limit:'Too many requests. Try again shortly.',
+          NotAllowedError:'Device confirmation cancelled.',TypeError:'Connection interrupted. Retry to check your save.',
+          AbortError:'Request interrupted. Retry to check your save.',TimeoutError:'No response yet. Retry to check your save.'};
+      const msg=error[e.message]||error[e.name];
+      if(!msg)throw e;
+      text('message',msg);$('message').scrollIntoView({block:'nearest'});
+    }
+  });
+}
+const review=reviewDesk({request,date,encode,decode,act});
 async function begin() {
   if (!window.PublicKeyCredential || !window.isSecureContext || !crypto.subtle)throw new Error('device');
   const result=await api('start');
@@ -147,7 +164,8 @@ function overview(data) {
   text('pause',data.pauseAtBuild===null?'PAUSE setting unavailable':
     'PAUSE was '+(data.pauseAtBuild?'on':'off')+' in this build. Live setting unverified.');
 }
-const labels={enrolled:'Device registered',login:'Signed in',logout:'Signed out',denied:'Access denied',
+const labels={saved:'Draft saved',held:'Story held',rejected:'Story rejected',queued:'Approval sent to desk',
+  enrolled:'Device registered',login:'Signed in',logout:'Signed out',denied:'Access denied',
   expired:'Session expired',revoked:'Device revoked',scan_unavailable:'Check unavailable'};
 function log(data,append) {
   if(!append)$('events').replaceChildren();
@@ -155,6 +173,7 @@ function log(data,append) {
     const item=document.createElement('li'), label=document.createElement('strong'),time=document.createElement('time');
     label.textContent=labels[row.event]||'Console event';
     if(row.event==='denied')label.textContent+=' · '+row.note;
+    if(/^\d+$/.test(row.note))label.textContent+=' · #'+row.note;
     time.dateTime=new Date(row.at*1000).toISOString();
     time.textContent=date(row.at*1000);
     item.append(label,time);
@@ -166,26 +185,27 @@ function log(data,append) {
 async function display(tab,proof=null) {
   const home=tab==='home';
   const data=await request(tab,{},proof);
-  if(home)overview(data);else log(data,false);
+  review.clear();
+  if(home)overview(data);else if(tab==='queue')await review.list(data);else log(data,false);
   view=tab;
-  for (const name of ['home','log']) {
+  for (const name of ['home','queue','log']) {
     if(tab===name)$(name+'Tab').setAttribute('aria-current','page');
     else $(name+'Tab').removeAttribute('aria-current');
   }
-  text('title',home?'Newsroom status':'Activity log');
+  text('title',home?'Newsroom status':tab==='queue'?'Review queue':'Activity log');
   $('home').hidden=!home;
-  $('history').hidden=home;
+  $('history').hidden=tab!=='log';
+  $('queue').hidden=tab!=='queue';
   $('entry').hidden=$('retry').hidden=true;
   $('desk').hidden=false;
   $('title').focus({preventScroll:true});
 }
 $('login').onsubmit=e=>{e.preventDefault();safely(login)};
-$('homeTab').onclick=()=>safely(()=>display('home'));
-$('logTab').onclick=()=>safely(()=>display('log'));
-$('refresh').onclick=()=>safely(()=>display(view));
+for(const tab of ['home','queue','log'])$(tab+'Tab').onclick=()=>{if(review.leave())act(()=>display(tab))};
+$('refresh').onclick=()=>{if(review.leave())act(()=>view==='queue'?review.reload():display(view))};
 $('older').onclick=()=>safely(async()=>log(await request('log',{before}),true));
 $('retry').onclick=()=>location.reload();
-$('logout').onclick=()=>safely(async()=>{
+$('logout').onclick=()=>review.leave()&&safely(async()=>{
   await request('logout');
   clearPrivate();
   text('message','Signed out. Your phone remains registered.');
@@ -193,8 +213,23 @@ $('logout').onclick=()=>safely(async()=>{
 });
 window.addEventListener('pagehide',clearPrivate);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-window.addEventListener('offline',()=>{clearPrivate();text('message','Offline. Reconnect to verify access.');$('retry').hidden=false});
+let locked=false;
+function conceal(){
+  if(review.active() && !$('desk').hidden){
+    locked=true;$('desk').hidden=true;text('message','Reconnect to verify access.');return;
+  }
+  if(!locked){clearPrivate();text('message','Offline. Reconnect to verify access.');$('retry').hidden=false}
+}
+function resume(){
+  if(!locked || document.hidden || !navigator.onLine)return;
+  if(busy){setTimeout(resume,250);return}
+  locked=false;
+  safely(async()=>{await request('queue');if(!document.hidden)$('desk').hidden=false});
+}
+window.addEventListener('offline',conceal);
+window.addEventListener('online',resume);
 document.addEventListener('visibilitychange',()=>{
+  if(review.active() || locked){if(document.hidden)conceal();else resume();return}
   if(document.hidden && !$('desk').hidden){clearPrivate();$('retry').hidden=false}
   else if(!document.hidden && $('retry').hidden===false && navigator.onLine && !$('message').textContent)location.reload();
 });

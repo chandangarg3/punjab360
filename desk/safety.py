@@ -11,8 +11,6 @@ from feeds import IST
 
 ROLE = "Chief Editor"
 EMAIL_DECISIONS = False
-# Deliberately unconnected. Only the authenticated console may supply a decision.
-CONSOLE_CONNECTED = False
 ENGLISH = r"\b(?:alleg\w*|accus\w*|arrest\w*|f\.?\s*i\.?\s*r|court\w*|violence|violent|shooting|communal|religio\w*|death\w*|died|killed|dead|murder\w*|minors?|child\w*|private person|results?|wins?|won|exit[- ]?polls?|how to vote|voting instructions|polling booth|counting)\b"
 # Draft only. Run with preview=True in fictional tests until reviewed.
 GURMUKHI = r"ਦੋਸ਼|ਦੋਸ਼|ਇਲਜ਼ਾਮ|ਗ੍ਰਿਫ਼ਤਾਰ|ਗ੍ਰਿਫਤਾਰ|ਐਫ[਼. ]*ਆਈ[. ]*ਆਰ|ਹਿੰਸਾ|ਅਦਾਲਤ|ਫ਼ਿਰਕੂ|ਧਰਮ|ਧਾਰਮਿਕ|ਮੌਤ|ਕਤਲ|ਨਾਬਾਲਗ|ਬੱਚੇ|ਨਤੀਜ|ਜਿੱਤ|ਐਗਜ਼ਿਟ ਪੋਲ|ਵੋਟ ਕਿਵੇਂ"
@@ -180,7 +178,7 @@ def balance(publications):
 
 
 def save_decision(state, card, now, **args):
-    """Private console contract. No transport is authorised to call this in Sprint 1."""
+    """The desk calls this only after signature, identity and freshness checks."""
     key = card["id"]
     approval = decision(card, now, **args)
     state.setdefault("approvals", {})[key] = approval

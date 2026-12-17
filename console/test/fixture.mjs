@@ -9,6 +9,7 @@ import {createHandler} from '../src/worker.mjs';
 export function memory() {
   const store=new DatabaseSync(':memory:');
   store.exec(readFileSync('migrations/0001_console.sql','utf8'));
+  store.exec(readFileSync('migrations/0002_review.sql','utf8'));
   return {
     store,
     prepare(q){
