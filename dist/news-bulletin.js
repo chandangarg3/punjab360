@@ -208,6 +208,13 @@
       const unavailable = latest.sources.filter(source => !source.ok);
       if (unavailable.length) messages.push(label("Unavailable at last check", "ਆਖ਼ਰੀ ਜਾਂਚ ਵੇਲੇ ਅਣਉਪਲਬਧ") + " · " + unavailable.map(s => s.name).join(", "));
     }
+    const withdrawn = new Set([...(feed?.withdrawn || []), ...(supplement?.withdrawn || [])]);
+    if (withdrawn.has(panel.dataset.lead)) {
+      for (const selector of ["#lead-story", ".mast-headline"]) {
+        const lead = document.querySelector(selector);
+        if (lead) lead.hidden = true;
+      }
+    }
     const seen = new Set();
     const updates = [...(feed?.items || [])];
     for (const extra of supplement?.items || []) {
@@ -226,6 +233,7 @@
     }
     const items = [...briefs.map(b => series && b.id === series.id ? series : b),
       ...updates.filter(i => !briefs.some(b => b.id === i.id))].filter(item =>
+      !withdrawn.has(item.id) && !item.verification &&
       ["official", "approved"].includes(item.kind) && Object.hasOwn(categories, item.category) && item.title?.[lang] && item.summary?.[lang] &&
       item.sources?.some(source => /^https?:\/\//i.test(source.url)) && Number.isFinite(Date.parse(item.date))
     ).filter(item => {

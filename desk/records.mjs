@@ -213,6 +213,13 @@ export async function scan(now,get=read) {
       }
     })));
   }
+  for(const card of results.slice(0,3).flatMap(r=>r.result)) {
+    if(card.rates || card.amounts){
+      const bytes=new TextEncoder().encode(JSON.stringify([card.rates,card.prior,card.amounts]));
+      card.tableHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),
+                              x=>x.toString(16).padStart(2,"0")).join("");
+    }
+  }
   return {health:results.map(({name,ok,reason})=>({name,ok,reason})),cards:results.slice(0,3).flatMap(r=>r.result),
     leads:results.slice(3).flatMap(r=>r.result)};
 }
@@ -220,19 +227,33 @@ export async function scan(now,get=read) {
 export function update(base,last,result,now) {
   const time=new Date(now).toISOString();
   const heartbeat={attempted_at:time,cycles:(last?.cycles||0)+1,trigger:"cloudflare-alarm",health:result.health};
-  if(!result.health.slice(0,3).some(h=>h.ok))return {...last,...heartbeat};
   const byId=new Map(base.items.map(r=>[r.id,r]));
   const extra=new Map();
+  const withdrawn=new Set([...(base.withdrawn||[]),...(last?.withdrawn||[])]);
+  const allowed=r=>r.kind==="official" && !r.verification && (
+    (r.related==="assembly" && r.category==="politics" && r.id.startsWith("sitting-")) ||
+    (r.related==="prices" && r.category==="economy" && r.id.startsWith("punjab-prices-")) ||
+    (r.related==="borrowing" && r.category==="economy" && r.id.startsWith("sgs-")));
+  // A failed refresh cannot restore a supplement withdrawn in the static edition.
+  if(!result.health.slice(0,3).some(h=>h.ok))return {...last,...heartbeat,
+    items:(last?.items||[]).filter(r=>allowed(r)&&!withdrawn.has(r.id)),withdrawn:[...withdrawn]};
   for(const r of [...(last?.items||[]),...result.cards]){
-    if(r.kind!=="official" || !["assembly","prices","borrowing"].includes(r.related))continue;
+    if(!allowed(r))continue;
+    if(withdrawn.has(r.id))continue;
     const baseline=byId.get(r.id);
     const current=extra.get(r.id)||baseline;
+    if(current && current.phase===r.phase && ["rates","prior","amounts","evidence","tableHash"].some(
+        k=>current[k]!=null && r[k]!=null && JSON.stringify(current[k])!==JSON.stringify(r[k]))) {
+      withdrawn.add(r.id);
+      extra.delete(r.id);
+      continue;
+    }
     // Approved records win. Only a sitting's adjournment can supersede its agenda.
     if(current && !(current.phase==="agenda" && r.phase==="close" && current.kind==="official"))continue;
     if(Date.parse(time)-Date.parse(r.date)>(r.period?45:30)*day)continue;
     extra.set(r.id,{...r,desk:true});
   }
-  return {...heartbeat,checked_at:time,sources:result.health,items:[...extra.values()]};
+  return {...heartbeat,checked_at:time,sources:result.health,items:[...extra.values()],withdrawn:[...withdrawn]};
 }
 
 export async function runAlarm(store,load,collect=scan,start=Date.now()) {

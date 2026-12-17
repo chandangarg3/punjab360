@@ -120,23 +120,23 @@ def copy(key, fields):
     action,_,subject=key
     if action=="cabinet":
         return ("politics",["Punjab Cabinet meets in Chandigarh","ਪੰਜਾਬ ਕੈਬਨਿਟ ਦੀ ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਮੀਟਿੰਗ ਹੋਈ"],
-                ["The Tribune and ABP Sanjha reported the meeting. Details of any new spending require a separate sanction or budget record.",
-                 "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਨੇ ਮੀਟਿੰਗ ਦੀ ਜਾਣਕਾਰੀ ਦਿੱਤੀ। ਨਵੇਂ ਖ਼ਰਚੇ ਦੀ ਪੁਸ਼ਟੀ ਲਈ ਵੱਖਰੀ ਮਨਜ਼ੂਰੀ ਜਾਂ ਬਜਟ ਰਿਕਾਰਡ ਦੀ ਲੋੜ ਹੈ।"])
+                ["The meeting was reported by The Tribune and ABP Sanjha. Details of any new spending require a separate sanction or budget record.",
+                 "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਨੇ ਮੀਟਿੰਗ ਦੀ ਜਾਣਕਾਰੀ ਦਿੱਤੀ। ਨਵੇਂ ਖ਼ਰਚੇ ਲਈ ਵੱਖਰੀ ਮਨਜ਼ੂਰੀ ਜਾਂ ਬਜਟ ਰਿਕਾਰਡ ਦੇਖਣਾ ਪਵੇਗਾ।"])
     if action=="move":
         place,src,dest = fields
         return ("politics",[f"{place} · {subject} joins {dest}",f"{PLACES[place]} · {NAMES[subject]} {PARTIES[dest][0]} ਵਿੱਚ ਸ਼ਾਮਲ"],
-                [f"The Tribune and ABP Sanjha report that {subject} moved from {src} to {dest}. A change of party does not establish a candidacy for the Punjab Assembly.",
-                 f"ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ {NAMES[subject]} {PARTIES[src][0]} ਛੱਡ ਕੇ {PARTIES[dest][0]} ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਏ ਹਨ। ਪਾਰਟੀ ਬਦਲਣ ਨਾਲ ਵਿਧਾਨ ਸਭਾ ਚੋਣ ਲਈ ਉਮੀਦਵਾਰੀ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੁੰਦੀ।"])
+                [f"The move from {src} to {dest} was reported by The Tribune and ABP Sanjha. It does not establish who will stand in the election.",
+                 f"ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ {NAMES[subject]} {PARTIES[src][0]} ਛੱਡ ਕੇ {PARTIES[dest][0]} ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਏ ਹਨ। ਚੋਣ ਵਿੱਚ ਕੌਣ ਖੜ੍ਹੇਗਾ, ਇਹ ਇਸ ਤੋਂ ਤੈਅ ਨਹੀਂ ਹੁੰਦਾ।"])
     pa=PARTIES[subject][0]
     if action=="list":
         n=fields[0]
-        return ("elections",[f"{subject} names {n} in Punjab Assembly candidate list",f"{pa} ਨੇ ਪੰਜਾਬ ਵਿਧਾਨ ਸਭਾ ਲਈ {n} ਉਮੀਦਵਾਰਾਂ ਦੀ ਸੂਚੀ ਜਾਰੀ ਕੀਤੀ"],
-                ["Both reports refer to the same party list for 2027. The figure covers this release only. Formal nomination and scrutiny are separate steps.",
-                 "ਦੋਵੇਂ ਰਿਪੋਰਟਾਂ 2027 ਲਈ ਪਾਰਟੀ ਦੀ ਇੱਕੋ ਸੂਚੀ ਬਾਰੇ ਹਨ। ਇਹ ਗਿਣਤੀ ਸਿਰਫ਼ ਇਸ ਸੂਚੀ ਦੀ ਹੈ। ਨਾਮਜ਼ਦਗੀ ਅਤੇ ਕਾਗਜ਼ਾਂ ਦੀ ਪੜਤਾਲ ਵੱਖਰੇ ਪੜਾਅ ਹਨ।"])
+        return ("elections",[f"{subject} · {n} names announced by the party",f"{pa} ਨੇ {n} ਨਾਵਾਂ ਦੀ ਸੂਚੀ ਦਾ ਐਲਾਨ ਕੀਤਾ"],
+                ["The 2027 list was announced by the party, as reported by The Tribune and ABP Sanjha. The count covers this list only. Election officials scrutinise the paperwork separately.",
+                 "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਪਾਰਟੀ ਨੇ 2027 ਲਈ ਇਹ ਸੂਚੀ ਜਾਰੀ ਕੀਤੀ ਹੈ। ਗਿਣਤੀ ਸਿਰਫ਼ ਇਸ ਸੂਚੀ ਦੀ ਹੈ। ਕਾਗਜ਼ਾਂ ਦੀ ਪੜਤਾਲ ਵੱਖਰਾ ਪੜਾਅ ਹੈ।"])
     place=fields[0]
     return ("elections",[f"{subject} holds a campaign rally in {place}",f"{pa} ਨੇ {PLACES[place]} ਵਿੱਚ ਚੋਣ ਰੈਲੀ ਕੀਤੀ"],
-            ["Both outlets covered the rally ahead of the 2027 Punjab Assembly elections. Rally attendance cannot measure constituency-wide voter support.",
-             "ਦੋਵਾਂ ਅਖ਼ਬਾਰੀ ਸਰੋਤਾਂ ਨੇ 2027 ਦੀਆਂ ਪੰਜਾਬ ਵਿਧਾਨ ਸਭਾ ਚੋਣਾਂ ਤੋਂ ਪਹਿਲਾਂ ਹੋਈ ਰੈਲੀ ਬਾਰੇ ਜਾਣਕਾਰੀ ਦਿੱਤੀ। ਰੈਲੀ ਦੀ ਹਾਜ਼ਰੀ ਤੋਂ ਪੂਰੇ ਹਲਕੇ ਦੇ ਵੋਟਰਾਂ ਦਾ ਰੁਝਾਨ ਨਹੀਂ ਮਾਪਿਆ ਜਾ ਸਕਦਾ।"])
+            ["The rally was reported by The Tribune and ABP Sanjha ahead of the 2027 Punjab Assembly elections. Rally attendance cannot measure constituency-wide voter support.",
+             "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਨੇ 2027 ਦੀਆਂ ਪੰਜਾਬ ਵਿਧਾਨ ਸਭਾ ਚੋਣਾਂ ਤੋਂ ਪਹਿਲਾਂ ਹੋਈ ਰੈਲੀ ਬਾਰੇ ਜਾਣਕਾਰੀ ਦਿੱਤੀ। ਰੈਲੀ ਦੀ ਹਾਜ਼ਰੀ ਤੋਂ ਪੂਰੇ ਹਲਕੇ ਦੇ ਵੋਟਰਾਂ ਦਾ ਰੁਝਾਨ ਨਹੀਂ ਮਾਪਿਆ ਜਾ ਸਕਦਾ।"])
 
 
 def briefs(pool,risk):
@@ -164,6 +164,6 @@ def briefs(pool,risk):
             continue
         category,title,summary=copy(key,rows[0][1])
         slug=sha256("|".join(key).encode()).hexdigest()[:20]
-        yield dict(id="paired-"+slug,category=category,date=when,kind="approved",
+        yield dict(id="paired-"+slug,category=category,date=when,kind="draft",
                    verification="paired-reports",title=title,summary=summary,
                    sources=[dict(name=r["publisher"],url=r["url"]) for r in pair])
