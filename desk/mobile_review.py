@@ -1,4 +1,4 @@
-"""Owner-only editorial decisions through private GitHub issue edits. No public endpoint."""
+"""Owner decisions via private issue edits and GitHub notification replies."""
 from collections import defaultdict
 from datetime import date, timedelta
 from hashlib import sha256
@@ -22,6 +22,12 @@ APPROVE = "Approve both editions for publication. I checked the sources, rights 
 HOLD = "Hold for more evidence"
 REJECT = "Reject this story"
 OPTIONS = (APPROVE,HOLD,REJECT)
+REPLIES = {"approve":APPROVE, "reject":REJECT}
+EMAIL = ("### Reply by email\n"
+         "After checking both sources and both editions, reply to this email with just **APPROVE** to publish "
+         "the unchanged draft or **REJECT** to decline it. Remove your signature. Keep this email private. "
+         "Approval confirms you checked the evidence, rights and sensitive claims. "
+         "To edit or hold, open the private review card.\n\n")
 
 
 def digest(value):
@@ -112,12 +118,13 @@ def proposals(review,pool,seen,today):
     return result
 
 
-def form(p):
+def form(p,legacy=False):
     links="\n".join(f"- [{name} · {day}]({url})" for name,day,url in p["links"])
     options="\n".join("- [ ] "+option for option in OPTIONS)
     return (f"@{OWNER} · **The Punjab Index** · {p['topic'].title()}\n\n{p['reason']}\n\n{links}\n\n"
             f"### English\n{p['titles'][0]}\n\n{p['briefs'][0]}\n\n"
             f"### ਪੰਜਾਬੀ\n{p['titles'][1]}\n\n{p['briefs'][1]}\n\n"
+            f"{'' if legacy else EMAIL}"
             "### Decision\nEdit the four text lines with **⋯ → Edit** if needed. Keep each brief within 360 characters and 80 words. "
             "Choose one box below. To resume a hold, uncheck it first.\n\n"
             f"{options}\n\n<!-- tpi-review:{p['key']}:{p['stamp']} -->")
@@ -129,7 +136,7 @@ def checked(body):
 
 def parse(body,p):
     # Only the four editable lines may differ from the freshly regenerated card.
-    expected=form(p).replace("- [ ] "+APPROVE,"- [x] "+APPROVE).splitlines()
+    expected=form(p,legacy=EMAIL not in body).replace("- [ ] "+APPROVE,"- [x] "+APPROVE).splitlines()
     actual=body.replace("- [X] ","- [x] ").splitlines()
     if len(expected)!=len(actual):
         raise ValueError("Unexpected format")
@@ -200,12 +207,32 @@ class Inbox:
     def current(self):
         event=self.event
         issue=event.get("issue",{})
-        if not (self.env["GITHUB_EVENT_NAME"]=="issues" and event["action"]=="edited"
-                and self.env["GITHUB_ACTOR"]==self.env["GITHUB_TRIGGERING_ACTOR"]==OWNER
+        if not (self.env["GITHUB_ACTOR"]==self.env["GITHUB_TRIGGERING_ACTOR"]==OWNER
                 and self.env["GITHUB_RUN_ATTEMPT"]=="1" and event["sender"]["id"]==OWNER_ID
-                and "body" in event["changes"] and bot_card(issue)):
+                and bot_card(issue)):
             return
         self.path="/issues/"+str(int(issue["number"]))
+        if self.env["GITHUB_EVENT_NAME"]=="issue_comment":
+            # GitHub posts an email reply as a comment. Only its original creation
+            # may decide a draft. Never parse quoted prose or infer intent.
+            c=event["comment"]
+            if not (event["action"]=="created" and c["user"]["login"]==OWNER
+                    and c["user"]["id"]==OWNER_ID and c["user"]["type"]=="User"
+                    and not c.get("performed_via_github_app") and c["created_at"]==c["updated_at"]
+                    and c["body"].strip().lower() in REPLIES):
+                return
+            # Read through this issue's own endpoint to exclude unrelated, edited,
+            # superseded and deleted replies. Fail closed on truncated history.
+            history=self.api(self.path+"/comments?per_page=100")
+            if not history or len(history)>=100:
+                return
+            last=history[-1]
+            if (any(last[k]!=c[k] for k in ("id","body","created_at","updated_at"))
+                    or last["user"]["id"]!=OWNER_ID):
+                return
+        elif not (self.env["GITHUB_EVENT_NAME"]=="issues" and event["action"]=="edited"
+                  and "body" in event["changes"]):
+            return
         latest=self.api(self.path)
         if not bot_card(latest) or latest["body"]!=issue["body"] or latest["updated_at"]!=issue["updated_at"]:
             return
@@ -217,16 +244,22 @@ class Inbox:
             return
         title=self.event["issue"]["title"][len(PREFIX):]
         self.api(self.path,"PATCH",dict(title=f"[{status}] {title}",
-                 body=f"**{status}**\n\n"+body.split("### Decision\n")[0]+"\n"+MARKER.search(body)[0]))
+                 body=f"**{status}**\n\n"+body.split("### Decision\n")[0].replace(EMAIL,"")+"\n"+MARKER.search(body)[0]))
 
     def decide(self,proposals,review,validate):
         body=self.current()
         if not body or not MARKER.search(body):
             return
-        choice=checked(body)
-        previous=checked(self.event["changes"]["body"]["from"] or "")
-        if len(choice)!=1 or choice[0] in previous or choice==[HOLD]:
-            return
+        reply=self.env["GITHUB_EVENT_NAME"]=="issue_comment"
+        if reply:
+            if checked(body):
+                return
+            choice=[REPLIES[self.event["comment"]["body"].strip().lower()]]
+        else:
+            choice=checked(body)
+            previous=checked(self.event["changes"]["body"]["from"] or "")
+            if len(choice)!=1 or choice[0] in previous or choice==[HOLD]:
+                return
         if choice==[REJECT]:
             self.finish("Rejected")
             return
@@ -235,6 +268,11 @@ class Inbox:
         if not p or stamp!=p["stamp"]:
             self.finish("Evidence expired")
             return
+        if reply:
+            # No approval by email of a draft changed since the notification.
+            if body not in (form(p),form(p,legacy=True)):
+                return
+            body=body.replace("- [ ] "+APPROVE,"- [x] "+APPROVE)
         try:
             return validate(review,p["ids"],parse(body,p))
         except ValueError:

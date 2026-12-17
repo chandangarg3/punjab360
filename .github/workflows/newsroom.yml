@@ -1,6 +1,8 @@
 name: Punjab Index newsroom
 run-name: ${{ github.event.schedule == '23 1-23/2 * * *' && 'Primary newsroom scan' || github.event_name == 'schedule' && 'Backup newsroom check' || github.event_name == 'push' && 'Newsroom release check' || 'Editorial desk' }}
 on:
+  issue_comment:
+    types: [created]
   issues:
     types: [edited]
   schedule:
@@ -46,11 +48,14 @@ jobs:
     if: >-
       github.repository == 'chandangarg3/punjab360' && github.event.repository.private &&
       github.ref == 'refs/heads/approved-preview' &&
-      (github.event_name != 'issues' ||
+      ((github.event_name != 'issues' && github.event_name != 'issue_comment') ||
        (github.actor == 'chandangarg3' && github.event.sender.id == 98130776 &&
+        !github.event.issue.pull_request && github.event.issue.state == 'open' &&
         github.event.issue.user.login == 'github-actions[bot]' &&
-        startsWith(github.event.issue.title, '[Review] ') && github.event.changes.body &&
-        contains(github.event.issue.body, '- [x]')))
+        startsWith(github.event.issue.title, '[Review] ') &&
+        ((github.event_name == 'issues' && github.event.changes.body && contains(github.event.issue.body, '- [x]')) ||
+         (github.event_name == 'issue_comment' && github.event.comment.user.id == 98130776 &&
+          (startsWith(github.event.comment.body, 'approve') || startsWith(github.event.comment.body, 'reject'))))))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -112,9 +117,9 @@ jobs:
           REVIEW_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- dist/newsroom-feed.js; then exit 0; fi
-          if [[ "$GITHUB_EVENT_NAME" == "issues" ]]; then python3 -B desk/mobile_review.py guard; fi
+          if [[ "$GITHUB_EVENT_NAME" == issue* ]]; then python3 -B desk/mobile_review.py guard; fi
           git add -- dist/newsroom-feed.js release.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update verified bilingual Punjab bulletin"
           gh auth setup-git
           git push origin HEAD:approved-preview
-          if [[ "$GITHUB_EVENT_NAME" == "issues" ]]; then python3 -B desk/mobile_review.py finish; fi
+          if [[ "$GITHUB_EVENT_NAME" == issue* ]]; then python3 -B desk/mobile_review.py finish; fi

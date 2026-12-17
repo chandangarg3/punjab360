@@ -419,7 +419,7 @@ def run(root, now):
             print("::warning::Unable to verify previous decisions",type(exc).__name__,getattr(exc,"code",""))
         seen = {s["url"] for c in prev["items"]+cards for s in c["sources"]}
         proposals = mobile_review.proposals(review,evidence,seen,now.date())
-        if os.getenv("GITHUB_EVENT_NAME")=="issues":
+        if os.getenv("GITHUB_EVENT_NAME") in ("issues","issue_comment"):
             approved = inbox.decide(proposals,review,validate_copy)
             if not approved:
                 return

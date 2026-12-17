@@ -48,6 +48,8 @@ class Mobile(unittest.TestCase):
             return self.people
         if path.startswith("/issues?"):
             return []
+        if path=="/issues/1/comments?per_page=100":
+            return self.history
         self.assertEqual(path,"/issues/1")
         return self.issue
 
@@ -61,6 +63,57 @@ class Mobile(unittest.TestCase):
 
     def decide(self,inbox):
         return inbox.decide(self.proposals,self.review,desk.validate_copy)
+
+    def reply(self,body="APPROVE",**edits):
+        self.env["GITHUB_EVENT_NAME"]="issue_comment"
+        c=dict(id=101,body=body,user=dict(id=m.OWNER_ID,login=m.OWNER,type="User"),
+               created_at="now",updated_at="now")
+        c.update(edits)
+        self.history=[c]
+        self.event.update(action="created",comment=c)
+        self.event.pop("changes",None)
+        return self.inbox()
+
+    def test_exact_reply_accepts_original_bilingual_copy_only(self):
+        for legacy in (True,False):
+            self.issue["body"]=m.form(self.proposal,legacy=legacy).replace("\n","\r\n")
+            card=self.decide(self.reply("Approve\n"))
+            self.assertEqual(card["title"],self.proposal["titles"])
+            self.assertEqual(card["summary"],self.proposal["briefs"])
+            self.assertNotIn("APPROVE",json.dumps(card))
+        self.issue["body"]=self.body.replace(self.proposal["titles"][0],"Changed")
+        self.assertIsNone(self.decide(self.reply()))
+        self.issue["body"]=self.body.replace("- [ ] Hold","- [x] Hold")
+        self.assertIsNone(self.decide(self.reply()))
+        self.assertFalse(self.writes)
+
+    def test_reject_by_email_or_decline_expired_approval(self):
+        self.assertIsNone(self.decide(self.reply("Reject")))
+        self.assertIn("Rejected",self.writes[-1][1]["title"])
+        self.assertNotIn(m.EMAIL,self.writes[-1][1]["body"])
+        self.proposals.clear()
+        self.assertIsNone(self.decide(self.reply()))
+        self.assertIn("expired",self.writes[-1][1]["title"])
+
+    def test_unsafe_and_ambiguous_replies_are_inert(self):
+        for msg in ("", "I approve","APPROVE\nREJECT","> APPROVE","APPROVE?","REJECT later",
+                    "approve\n--\nSent by phone","Approved","APPROVE\n> quoted text"):
+            self.assertIsNone(self.decide(self.reply(msg)))
+        for changes in (dict(user=dict(login="other",id=9,type="User")),dict(updated_at="later"),
+                        dict(performed_via_github_app={"id":1})):
+            self.assertIsNone(self.decide(self.reply(**changes)))
+        for field in ("GITHUB_ACTOR","GITHUB_TRIGGERING_ACTOR","GITHUB_RUN_ATTEMPT"):
+            with patch.dict(self.env,{field:"other"}):
+                self.assertIsNone(self.decide(self.reply()))
+        inbox=self.reply()
+        self.history.append(dict(self.history[0],id=102,body="REJECT"))
+        self.assertIsNone(self.decide(inbox))
+        self.history.clear()
+        self.assertIsNone(self.decide(inbox))
+        inbox=self.reply()
+        self.issue["title"]="[Rejected] Test"
+        self.assertIsNone(self.decide(inbox))
+        self.assertFalse(self.writes)
 
     def test_owner_can_edit_and_approve(self):
         self.body=self.body.replace("Punjab presents its state budget","Edited headline")
@@ -117,7 +170,7 @@ class Mobile(unittest.TestCase):
         self.assertFalse(m.proposals(self.review,self.pool,set(),date(2026,4,12)))
 
     def test_draft_to_public_bulletin(self):
-        self.choose(m.APPROVE)
+        self.reply()
         self.inbox()
         root=Path(self.file.name)
         (root/"dist").mkdir()
