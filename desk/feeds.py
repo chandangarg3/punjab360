@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
+import re
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 
@@ -44,4 +45,11 @@ def metadata(payload, hosts, expected, *, atom=False, regional=False, punjabi=Fa
         except (TypeError, ValueError, OverflowError):
             continue
         if issued.tzinfo:
-            yield dict(title=title, url=url, date=issued.astimezone(IST).date().isoformat(), text=title)
+            # Only used in memory for narrowly matched facts. Never export feed copy.
+            summary = unescape(item.findtext("description", ""))
+            lead = re.split(r"</p\s*>",summary,maxsplit=1,flags=re.I)[0]
+            def clean(s):
+                return " ".join(re.sub(r"<[^>]*>", " ", s).split())
+            author = " ".join(item.findtext("{*}creator", "").split())
+            yield dict(title=title, url=url, date=issued.astimezone(IST).date().isoformat(), text=title,
+                       author=author, description=clean(lead)[:1000], context=clean(summary))

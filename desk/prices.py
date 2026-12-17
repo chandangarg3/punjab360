@@ -1,5 +1,6 @@
 """Indian CPI, 2024 base. One authority, checked against underlying index levels."""
 import calendar
+from hashlib import sha256
 import json
 import re
 from datetime import date, timedelta
@@ -32,6 +33,64 @@ def number(value):
     return Decimal(value)
 
 
+def annual_rate(row, earlier):
+    now, base, reported = number(row["index"]), number(earlier["index"]), number(row["inflation"])
+    h = Decimal("0.005")
+    if min(now,base) < 1 or not -100 < reported < 100:
+        raise ValueError("Invalid CPI range")
+    if not ((100*(now-h)/(base+h)-100-h) <= reported <= (100*(now+h)/(base-h)-100+h)):
+        raise ValueError("CPI growth does not reconcile")
+    return reported
+
+
+FOOD = "MoSPI · Food and beverages"
+
+
+def food_url(month):
+    return ("https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024"
+            f"&year={month.year}&month_code={month.month}&state_code=28&division_code=1&limit=10")
+
+
+def food_rows(raw, month):
+    # Read only the three division totals. Never total the individual products.
+    data = json.loads(raw)
+    if data["statusCode"] is not True or data["meta_data"]["page"] != 1:
+        raise ValueError("Missing food index")
+    rows = {}
+    for r in data["data"]:
+        if any(r[k] is not None for k in ("group","class","sub_class","item")):
+            continue
+        if (r["series"] != "Current" or r["base_year"] != "2024" or r["state"] != "Punjab"
+                or r["division"] != "Food and beverages" or r["code"] != "01"
+                or r["year"] != str(month.year) or r["month"] != calendar.month_name[month.month]
+                or r["imputation"] is not None or r["sector"] in rows):
+            raise ValueError("Unexpected food index")
+        rows[r["sector"]] = r
+    if set(rows) != {"Combined","Rural","Urban"}:
+        raise ValueError("Missing sector")
+    return rows
+
+
+def food_card(general, get, known, today):
+    month = date.fromisoformat(general["period"]+"-01")
+    earlier = month.replace(year=month.year-1)
+    current, prior = (food_rows(get(food_url(m)),m) for m in (month,earlier))
+    all_pb, rural, urban = [annual_rate(current[s],prior[s]) for s in ("Combined","Rural","Urban")]
+    if general["period"] == "2026-11" and (all_pb,rural,urban) != tuple(map(Decimal,("7.86","7.18","8.83"))):
+        raise ValueError("Revised November series")
+    slug = "pb-food-"+general["period"]
+    en, pa = month.strftime("%B %Y"), f"{MONTHS[month.month-1]} {month.year}"
+    evidence = json.dumps([[series[s]["index"] for s in ("Combined","Rural","Urban")] for series in (current,prior)])
+    return dict(id=slug, date=known.get(slug,today.isoformat()), observed=True,
+                category="economy", kind="official", period=general["period"], related="food",
+                evidence=sha256(evidence.encode()).hexdigest(),
+                title=[f"Punjab’s food and beverage inflation was {all_pb:.2f}% in {en}",
+                       f"{pa} ਵਿੱਚ ਪੰਜਾਬ ’ਚ ਖਾਣ-ਪੀਣ ਦੀਆਂ ਚੀਜ਼ਾਂ ਦੀ ਮਹਿੰਗਾਈ ਦਰ {all_pb:.2f}% ਰਹੀ"],
+                summary=[f"Compared with the same month a year earlier, the change was {rural:.2f}% in rural Punjab and {urban:.2f}% in towns and cities. These figures cover the food and beverages component of the consumer price index.",
+                         f"ਇੱਕ ਸਾਲ ਪਹਿਲਾਂ ਦੇ ਇਸੇ ਮਹੀਨੇ ਦੇ ਮੁਕਾਬਲੇ ਪੇਂਡੂ ਪੰਜਾਬ ਵਿੱਚ ਕੀਮਤਾਂ ’ਚ {rural:.2f}% ਅਤੇ ਸ਼ਹਿਰਾਂ ਵਿੱਚ {urban:.2f}% ਬਦਲਾਅ ਆਇਆ। ਇਹ ਅੰਕੜੇ ਖਪਤਕਾਰ ਮੁੱਲ ਸੂਚਕ ਅੰਕ ਦੇ ਖਾਣ-ਪੀਣ ਵਾਲੇ ਹਿੱਸੇ ਦੇ ਹਨ।"],
+                sources=[dict(name=f"MoSPI · {m.year}",url=food_url(m)) for m in (month,earlier)])
+
+
 def check(raw, today):
     obj = json.loads(raw)
     rows = obj["data"]
@@ -54,17 +113,7 @@ def check(raw, today):
         raise ValueError("Outdated CPI")
 
     def rate(month, area, sector):
-        r = index[month,area,sector]
-        now = number(r["index"])
-        base = number(index[month.replace(year=month.year-1),area,sector]["index"])
-        reported = number(r["inflation"])
-        # Both index levels and the published rate are rounded to two decimals.
-        h = Decimal("0.005")
-        if min(now,base) < 1 or not -100 < reported < 100:
-            raise ValueError("Invalid CPI range")
-        if not ((100*(now-h)/(base+h)-100-h) <= reported <= (100*(now+h)/(base-h)-100+h)):
-            raise ValueError("CPI growth does not reconcile")
-        return reported
+        return annual_rate(index[month,area,sector], index[month.replace(year=month.year-1),area,sector])
 
     current = [rate(latest,*s) for s in SERIES]
     last = [rate(prior,*s) for s in SERIES]

@@ -1,4 +1,4 @@
-"""Run once. Only fixed official templates and explicit owner approvals enter the bulletin."""
+"""Publish checked public records, narrowly corroborated facts and reviewed copy."""
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from hashlib import sha256
@@ -12,9 +12,10 @@ import re
 from auction import auction_card, reconcile
 from feeds import IST, metadata
 from notices import NoticeLinks, PDF
-from sources import ABP, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fetch
+from sources import ABP, ABP_STATE, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fetch
 from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
 import prices
+import corroborate
 
 
 TOPICS = {
@@ -43,6 +44,7 @@ def review_entry(publisher, topic, day, title, url):
 READERS = {
     TRIBUNE: dict(hosts={"www.tribuneindia.com", "tribuneindia.com", "publish.tribuneindia.com"},expected="The Tribune"),
     ABP: dict(hosts={"punjabi.abplive.com"},expected="ਪੰਜਾਬ",punjabi=True,channel_home="https://punjabi.abplive.com/"),
+    ABP_STATE: dict(hosts={"punjabi.abplive.com"},expected="ਪੰਜਾਬ",punjabi=True,channel_home="https://punjabi.abplive.com/"),
     GV: dict(hosts={"globalvoices.org"},expected="Global Voices"),
     DIALOGUE: dict(hosts={"dialogue.earth"},expected="Dialogue Earth"),
     UKVI: dict(hosts={"www.gov.uk"},expected="visas",atom=True),
@@ -51,8 +53,10 @@ READERS = {
 LOCAL = re.compile(r"\b(?:Amritsar|Ludhiana|Hoshiarpur|Jalandhar|Bathinda|Patiala|Mohali|Sangrur|Indian Punjab|Punjab,? India)\b",re.I)
 
 
-def media(raw, publisher, today):
+def media(raw, publisher, today, pool=None):
     records = list(metadata(raw, regional=True, **READERS[publisher]))
+    if publisher == ABP_STATE:
+        publisher = ABP  # state and district channels have one editorial origin
     if not records:
         raise ValueError("No dated records")
     for row in records:
@@ -64,6 +68,8 @@ def media(raw, publisher, today):
             continue
         if re.search(r'[\s<>()"\x00-\x1f\\]', row["url"]) or len(row["url"]) > 550:
             continue
+        if pool is not None and publisher in (TRIBUNE,ABP):
+            pool.append(dict(row,publisher=publisher))
         topic = next((key for key, pattern in TOPICS.items() if re.search(pattern, title, re.I)), None)
         if topic:
             yield review_entry(publisher, topic, row["date"], title, row["url"])
@@ -111,6 +117,7 @@ def assembly(raw, today, review, get):
         if existing and (existing["phase"] == "close" or card["phase"] == "agenda"):
             continue
         cards[card["id"]] = card
+    closed = {}
     for card in list(cards.values())[:3]:
         url = card["sources"][0]["url"]
         try:
@@ -118,9 +125,35 @@ def assembly(raw, today, review, get):
             if not pdf.startswith(b"%PDF-") or b"%%EOF" not in pdf[-2048:]:
                 raise ValueError("Invalid notice")
             card["evidence"] = sha256(pdf).hexdigest()
+            if card["phase"] == "close":
+                closed[card["date"]] = card
             yield card
         except Exception:
             review.append(review_entry(ASSEMBLY, "politics", card["date"], "Check notice PDF", url))
+    for url,title,posted in listing.links[:40]:
+        match = re.fullmatch(r"ਬੁਲੇ(?:ਵਿ|ਟਿ)ਨ ਨੰ[:.]?\s*(\d{1,3}) ([^\s,]+),? (\d{1,2}) ([^\s,]+),? (\d{4})", title)
+        if not match or match[4] not in prices.MONTHS or not recent(posted,today):
+            continue
+        sitting = f"{match[5]}-{prices.MONTHS.index(match[4])+1:02d}-{int(match[3]):02d}"
+        if sitting not in closed or not recent(sitting,date.fromisoformat(posted)):
+            continue
+        d = date.fromisoformat(sitting)
+        if match[2] != "ਸੋਮਵਾਰ ਮੰਗਲਵਾਰ ਬੁੱਧਵਾਰ ਵੀਰਵਾਰ ਸ਼ੁੱਕਰਵਾਰ ਸ਼ਨਿੱਚਰਵਾਰ ਐਤਵਾਰ".split()[d.weekday()]:
+            continue
+        prior = closed[sitting]
+        try:
+            pdf = get(url,5_000_000)
+            if not pdf.startswith(b"%PDF-") or b"%%EOF" not in pdf[-2048:] or sha256(pdf).hexdigest()==prior["evidence"]:
+                raise ValueError("Unverified bulletin")
+        except Exception:
+            review.append(review_entry(ASSEMBLY,"politics",posted,"Check bulletin PDF",url))
+            continue
+        yield dict(id="bulletin-"+sitting,category="politics",kind="official",related="assembly",date=posted,
+                   title=[f"Punjab Assembly publishes bulletin for the {d.day} {d:%B} sitting",
+                          f"ਪੰਜਾਬ ਵਿਧਾਨ ਸਭਾ ਦੀ {d.day} {match[4]} ਦੀ ਬੈਠਕ ਦਾ ਬੁਲੇਟਿਨ ਜਾਰੀ"],
+                   summary=[f"Bulletin No. {match[1]} is available in Punjabi. The Assembly also posted a separate adjournment notice for the same sitting, with no date fixed for the next meeting.",
+                            f"ਬੁਲੇਟਿਨ ਨੰਬਰ {match[1]} ਪੰਜਾਬੀ ਵਿੱਚ ਪੜ੍ਹਿਆ ਜਾ ਸਕਦਾ ਹੈ। ਇਸੇ ਬੈਠਕ ਦੇ ਵੱਖਰੇ ਨੋਟਿਸ ਮੁਤਾਬਕ ਸਦਨ ਦੀ ਅਗਲੀ ਬੈਠਕ ਲਈ ਕੋਈ ਤਾਰੀਖ ਤੈਅ ਨਹੀਂ ਕੀਤੀ ਗਈ।"],
+                   evidence=sha256(pdf).hexdigest(),sources=[dict(name=ASSEMBLY,url=url),dict(name="NeVA · Sine die",url=prior["sources"][0]["url"])])
 
 
 def auctions(raw, today, review):
@@ -155,8 +188,8 @@ def auctions(raw, today, review):
                 review.append(review_entry(RBI, "economy", day, "Check auction records", url))
 
 
-def scan(raw, today, get=fetch, known=None):
-    review, candidates, health = [], [], []
+def scan(raw, today, get=fetch, known=None, disputed=None):
+    review, candidates, health, pool = [], [], [], []
     for source in (*SOURCES,MOSPI):
         try:
             payload = raw[source]
@@ -167,7 +200,7 @@ def scan(raw, today, get=fetch, known=None):
             elif source == MOSPI:
                 candidates.append(prices.card(payload,today,known or {}))
             else:
-                review.extend(list(media(payload, source, today)))
+                review.extend(list(media(payload, source, today, pool)))
             ok = True
         except Exception as exc:
             print("Source unavailable", source, type(exc).__name__)
@@ -175,6 +208,18 @@ def scan(raw, today, get=fetch, known=None):
                 review.append(review_entry(source,"statistics",today.isoformat(),"Check CPI reconciliation or revision",prices.PORTAL))
             ok = False
         health.append(dict(name=source, ok=ok))
+    general = next((r for r in candidates if r.get("related")=="prices"),None)
+    if general:
+        try:
+            candidates.append(prices.food_card(general,get,known or {},today))
+            health.append(dict(name=prices.FOOD,ok=True))
+        except Exception:
+            health.append(dict(name=prices.FOOD,ok=False))
+            review.append(review_entry(MOSPI,"economy",today.isoformat(),"Check food price series",prices.PORTAL))
+    if all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
+        candidates.extend(corroborate.briefs(pool,RISK))
+    if disputed is not None:
+        disputed.update(row["url"] for row in pool if corroborate.contested(row,RISK))
     return candidates, list({r["url"]:r for r in review}.values()), health
 
 
@@ -311,18 +356,27 @@ def approval(review, env):
                 sources=[dict(name=r["publisher"],url=r["url"]) for r in selected])
 
 
-def merge(previous, cards, today):
+def merge(previous, cards, today, disputed=()):
     known = {r["id"]:r for r in previous if not r.get("desk") or recent(r["date"], today, 45 if r.get("period") else 30)}
     warnings = []
+    for key,entry in list(known.items()):
+        if entry.get("verification") and any(s["url"] in disputed for s in entry["sources"]):
+            del known[key]
+            warnings.append("Paused after a source changed · "+key)
     for card in cards:
         old = known.get(card["id"])
+        if card.get("verification"):
+            urls = {s["url"] for s in card["sources"]}
+            if urls.intersection(disputed) or any(k!=card["id"] and any(s["url"] in urls for s in prior["sources"])
+                                                  for k,prior in known.items()):
+                continue
         entry = dict(card, desk=True)
         if old and old != entry:
             if old.get("phase") == "agenda" and entry.get("phase") == "close":
                 pass
             elif old.get("phase") == "close" and entry.get("phase") == "agenda":
                 continue
-            elif entry["kind"] != "approved":
+            elif entry["kind"] != "approved" or entry.get("verification"):
                 warnings.append("Changed evidence held for review · " + card["id"])
                 continue
         known[card["id"]] = entry
@@ -337,11 +391,12 @@ def run(root, now):
         raise ValueError("Unexpected release inventory")
     prev = json.loads(file.read_text(encoding="utf8").partition("=")[2].strip().removesuffix(";"))
     known = {r["id"]: r["date"] for r in prev["items"]}
-    cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(), known=known)
+    disputed = set()
+    cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(), known=known, disputed=disputed)
     approved = approval(review, os.environ)
     if approved:
         cards.insert(0, approved)
-    items, warnings = merge(prev["items"], cards, now.date())
+    items, warnings = merge(prev["items"], cards, now.date(), disputed)
     seen = {s["url"] for card in items for s in card["sources"]}
     review = [r for r in review if r["url"] not in seen]
     report(review, health, warnings, now)

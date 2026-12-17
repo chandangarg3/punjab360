@@ -5,9 +5,97 @@ import json
 from datetime import date
 from desk import approval, assembly, merge, notice_card, reconcile, review_entry, TRIBUNE, ABP, groups, compare, media, GV
 import prices
+import corroborate
+from desk import RISK
 
 
 class Checks(unittest.TestCase):
+    def pair(self):
+        return [
+            dict(publisher=TRIBUNE,author="Example Writer",date="2026-04-10",url="https://one.example.org/a",
+                 title="Punjab Assembly elections 2027: Congress releases first list of 12 candidates",
+                 description="Congress announced 12 candidates in its first list."),
+            dict(publisher=ABP,author="ਨਮੂਨਾ ਲੇਖਕ",date="2026-04-10",url="https://two.example.org/b",
+                 title="ਪੰਜਾਬ ਵਿਧਾਨ ਸਭਾ ਚੋਣਾਂ 2027: ਕਾਂਗਰਸ ਨੇ ੧੨ ਉਮੀਦਵਾਰਾਂ ਦੀ ਪਹਿਲੀ ਸੂਚੀ ਜਾਰੀ ਕੀਤੀ",
+                 description="ਕਾਂਗਰਸ ਨੇ 12 ਉਮੀਦਵਾਰ ਐਲਾਨੇ।")]
+
+    def test_synthetic_list_crosscheck(self):
+        a,b=self.pair()
+        cards=list(corroborate.briefs([a,b,b],RISK))
+        self.assertEqual(len(cards),1)
+        self.assertEqual(cards[0]["category"],"elections")
+        self.assertEqual(len(cards[0]["sources"]),2)
+        self.assertNotIn("Example Writer",str(cards))
+        for change in (dict(date="2026-04-11"),dict(author="PTI"),dict(author=a["author"]),
+                       dict(publisher=TRIBUNE),dict(description="ਕਾਂਗਰਸ ਨੇ 13 ਉਮੀਦਵਾਰ ਐਲਾਨੇ"),
+                       dict(title=b["title"].replace("ਪਹਿਲੀ","ਦੂਜੀ")),dict(context="Correction"),
+                       dict(title=b["title"]+" ਕਤਲ"),dict(title=b["title"]+" ਨਹੀਂ"),
+                       dict(title=b["title"].replace("੧੨","੧੩")),dict(title=b["title"].replace("2027","2022"))):
+            self.assertFalse(list(corroborate.briefs([a,dict(b,**change)],RISK)),change)
+        for hold in ("rumour","results","voter turnout","allegation","corruption","withdrawal","PTI","?"):
+            self.assertFalse(list(corroborate.briefs([a,b,dict(a,title=a["title"]+" "+hold)],RISK)))
+        self.assertFalse(list(corroborate.briefs([a],RISK)))
+        prev,_=merge([],cards,date(2026,4,10))
+        unchanged,warning=merge(prev,[dict(cards[0],title=["Changed","ਬਦਲਿਆ"])],date(2026,4,10))
+        self.assertEqual(prev,unchanged)
+        self.assertTrue(warning)
+        paused,warning=merge(prev,cards,date(2026,4,10),{a["url"]})
+        self.assertEqual(paused,[])
+        self.assertTrue(warning)
+        self.assertEqual(merge(prev,[dict(cards[0],id="next-day")],date(2026,4,11))[0],prev)
+
+    def test_synthetic_rally_and_cabinet(self):
+        a,b=self.pair()
+        a.update(title="Punjab polls 2027: BJP holds a rally in Ludhiana",description="BJP held a rally in Ludhiana")
+        b.update(title="ਪੰਜਾਬ ਚੋਣਾਂ 2027: ਭਾਜਪਾ ਨੇ ਲੁਧਿਆਣਾ ਵਿੱਚ ਰੈਲੀ ਕੀਤੀ",description="ਲੁਧਿਆਣਾ ਵਿੱਚ ਭਾਜਪਾ ਦੀ ਰੈਲੀ")
+        self.assertEqual(next(corroborate.briefs([a,b],RISK))["category"],"elections")
+        self.assertFalse(list(corroborate.briefs([a,dict(b,title=b["title"].replace("ਲੁਧਿਆਣਾ","ਮੋਗਾ"))],RISK)))
+        a.update(title="Punjab Cabinet meets in Chandigarh",description="Punjab Cabinet met today")
+        b.update(title="ਪੰਜਾਬ ਕੈਬਨਿਟ ਦੀ ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਮੀਟਿੰਗ ਹੋਈ",description="ਪੰਜਾਬ ਕੈਬਨਿਟ ਦੀ ਮੀਟਿੰਗ")
+        self.assertEqual(next(corroborate.briefs([a,b],RISK))["category"],"politics")
+
+    def test_synthetic_transfer(self):
+        from unittest.mock import patch
+        a,b=self.pair()
+        a.update(title="Moga Congress leader Test Person joins BJP",description="Test Person from Congress joined BJP.")
+        b.update(title="ਮੋਗਾ ਦੇ ਕਾਂਗਰਸੀ ਨੇ ਛੱਡਿਆ ਪਾਰਟੀ ਦਾ ਸਾਥ, ਭਾਜਪਾ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਏ",
+                 description="ਨਮੂਨਾ ਨਾਮ ਨੇ ਕਾਂਗਰਸ ਨੂੰ ਅਲਵਿਦਾ ਕਿਹਾ। ਭਾਜਪਾ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਏ।",url="https://two.example.org/a-test-person-b")
+        with patch.dict(corroborate.NAMES,{"Test Person":"ਨਮੂਨਾ ਨਾਮ"}):
+            self.assertEqual(next(corroborate.briefs([a,b],RISK))["category"],"politics")
+            for change in (dict(url="https://two.example.org/a"),dict(title=b["title"]+" ਵਿਧਾਇਕ"),
+                           dict(description="ਕਾਂਗਰਸ ਤੋਂ ਭਾਜਪਾ ਵਿੱਚ ਸ਼ਾਮਲ"),dict(title=b["title"].replace("ਮੋਗਾ","ਪਟਿਆਲਾ"))):
+                self.assertFalse(list(corroborate.briefs([a,dict(b,**change)],RISK)))
+
+    def test_synthetic_food_prices(self):
+        def sample(year):
+            rows=[dict(year=str(year),month="March",division="Food and beverages",state="Punjab",
+                       series="Current",base_year="2024",code="01",imputation=None,group=None,item=None,
+                       sub_class=None,sector=s,index="102" if year==2027 else "100",inflation="2",
+                       **{"class":None}) for s in ("Combined","Rural","Urban")]
+            return dict(statusCode=True,meta_data=dict(page=1),data=rows)
+        new=sample(2027)
+        def read(url):
+            return json.dumps(new if "year=2027" in url else sample(2026))
+        def card():
+            return prices.food_card({"period":"2027-03"},read,{},date(2027,4,12))
+        self.assertIn("2.00%",card()["title"][0])
+        for change in (dict(inflation="3"),dict(state="Other"),dict(sector="Urban"),dict(code="02"),dict(year="2026")):
+            new=sample(2027)
+            new["data"][0].update(change)
+            with self.assertRaises(ValueError):
+                card()
+
+    def test_synthetic_bulletin_requires_sitting_and_two_files(self):
+        u="https://cms.neva.gov.in/NeVA/PB/FileStructures/Notices/"
+        close=f'<a href="{u}a.pdf">Sine-die 10th April 2026 - (10/04/2026)</a>'
+        paper=f'<a href="{u}b.pdf">ਬੁਲੇਟਿਨ ਨੰ: 1 ਸ਼ੁੱਕਰਵਾਰ, 10 ਅਪ੍ਰੈਲ, 2026 - (11/04/2026)</a>'
+        def items(body,get=lambda url,_:b"%PDF-"+url.encode()+b" %%EOF"):
+            return list(assembly(body.encode(),date(2026,4,11),[],get))
+        self.assertEqual(len(items(close+paper)),2)
+        self.assertEqual(items(paper),[])
+        self.assertEqual(len(items(close+paper,lambda *_:b"%PDF-1 %%EOF")),1)
+        self.assertEqual(len(items(close+paper.replace("10 ","11 "))),1)
+
     def test_prices_recalculate_and_fail_closed(self):
         today = date(2027,2,15)
         rows = [dict(base_year="2024",year=str(y),month=calendar.month_name[m],series="Current",

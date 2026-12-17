@@ -8,6 +8,7 @@ ASSEMBLY = "Punjab Legislative Assembly"
 RBI = "Reserve Bank of India"
 TRIBUNE = "The Tribune Punjab"
 ABP = "ABP Sanjha"
+ABP_STATE = "ABP Sanjha · Punjab"
 MOSPI = "MoSPI · CPI"
 UKVI = "UK Visas and Immigration"
 IRCC = "Immigration, Refugees and Citizenship Canada"
@@ -18,6 +19,7 @@ SOURCES = {
     RBI: "https://www.rbi.org.in/pressreleases_rss.xml",
     TRIBUNE: "https://publish.tribuneindia.com/state/punjab/feed/",
     ABP: "https://punjabi.abplive.com/district/feed",
+    ABP_STATE: "https://punjabi.abplive.com/punjab/feed",
     GV: "https://globalvoices.org/-/world/south-asia/india/feed/",
     DIALOGUE: "https://dialogue.earth/en/feed/",
     UKVI: "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=uk-visas-and-immigration",

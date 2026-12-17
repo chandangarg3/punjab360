@@ -17,7 +17,7 @@ The project began as an effort to make information about Punjab easier to find a
 - **Election Intelligence Centre** includes an interactive atlas, constituency pages for all 117 Assembly seats and election results. Boundary vintage and regional overlaps are disclosed.
 - **Know Your Politician** provides searchable candidate and politician records with dated source references. Profile detail and current representation require ongoing verification.
 - **Punjab in Numbers**, **Punjab Through Time**, **Punjab Explained** and the **Voter Help Centre** provide statistics, historical context, issue research and voting guidance.
-- **The Punjab Index newsroom** uses a Cloudflare alarm for two-hour checks of nine sources. Bilingual Assembly notices, reconciled RBI Punjab auctions and checked MoSPI inflation comparisons can update automatically. Other stories stay in private review. The GitHub workflow maintains the static bulletin and editorial controls.
+- **The Punjab Index newsroom** checks sources every two hours on Cloudflare. Scheduled GitHub runs also check Assembly bulletins, food prices and selected political and campaign events. Political briefs need matching, separately bylined English and Punjabi reports. Sensitive stories, discrepancies and unsupported claims stay in private review.
 - **Accountability tools**, including legislative activity, expenditure and manifesto tracking, remain in development. The project does not provide political endorsements or candidate scores.
 
 The site is under development. Some briefings await editorial approval, and coverage, freshness, translations and source rights vary by subject.

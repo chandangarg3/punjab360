@@ -33,6 +33,18 @@
       "india": false
     },
     {
+      "name": "ABP Sanjha · Punjab",
+      "url": "https://punjabi.abplive.com/punjab/feed",
+      "hosts": [
+        "punjabi.abplive.com"
+      ],
+      "expected": "ਪੰਜਾਬ",
+      "punjabi": true,
+      "channel_home": "https://punjabi.abplive.com/",
+      "regional": true,
+      "india": false
+    },
+    {
       "name": "Global Voices India",
       "url": "https://globalvoices.org/-/world/south-asia/india/feed/",
       "hosts": [

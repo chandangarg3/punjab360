@@ -1,7 +1,7 @@
 """Reuse the approved Python allowlist and topic rules in the Cloudflare alarm."""
 from pathlib import Path
 import json
-from desk import READERS, SOURCES, ASSEMBLY, RBI, TOPICS, EXCLUDE, LOCAL, TRIBUNE, ABP, GV
+from desk import READERS, SOURCES, ASSEMBLY, RBI, TOPICS, EXCLUDE, LOCAL, TRIBUNE, ABP, ABP_STATE, GV
 
 
 def config():
@@ -9,7 +9,7 @@ def config():
         assembly=dict(name=ASSEMBLY,url=SOURCES[ASSEMBLY]),
         rbi=dict(name=RBI,url=SOURCES[RBI]),
         media=[dict(name=n,url=SOURCES[n],**{**opts,"hosts":sorted(opts["hosts"])},
-                    regional=n in (TRIBUNE,ABP),india=n==GV) for n,opts in READERS.items()],
+                    regional=n in (TRIBUNE,ABP,ABP_STATE),india=n==GV) for n,opts in READERS.items()],
         topics=TOPICS,exclude=EXCLUDE.pattern,local=LOCAL.pattern),indent=2,ensure_ascii=False)+"\n"
 
 
