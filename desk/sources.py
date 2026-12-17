@@ -46,10 +46,11 @@ def fetch(url, limit=2_000_000):
         return raw
 
 
-def collect(extra=None):
+def collect(extra=None, only=None):
     results = {}
     with ThreadPoolExecutor(max_workers=5) as pool:
-        futures = {name: pool.submit(fetch, url) for name, url in (SOURCES | (extra or {})).items()}
+        futures = {name: pool.submit(fetch, url) for name, url in (SOURCES | (extra or {})).items()
+                   if only is None or name in only}
         for name, job in futures.items():
             try:
                 results[name] = job.result()

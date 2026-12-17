@@ -20,6 +20,7 @@ import mobile_review
 import safety
 import rechecks
 import withdraw
+import console_review
 import sys
 
 
@@ -193,9 +194,11 @@ def auctions(raw, today, review):
                 review.append(review_entry(RBI, "economy", day, "Check auction records", url))
 
 
-def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
+def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None, only=None):
     review, candidates, health, pool = [], [], [], []
     for source in (*SOURCES,MOSPI):
+        if only is not None and source not in only:
+            continue
         try:
             payload = raw[source]
             if source == ASSEMBLY:
@@ -392,7 +395,11 @@ def merge(previous, cards, today, disputed=()):
 def run(root, now):
     if os.getenv("GITHUB_EVENT_NAME") in ("issues","issue_comment"):
         if os.getenv("REVIEW_TOKEN"):
-            mobile_review.Inbox().decide(now)
+            inbox=mobile_review.Inbox()
+            if console_review.COMMAND in (inbox.event.get("issue",{}).get("body") or ""):
+                console_review.publish(root,now,inbox,sys.modules[__name__])
+            else:
+                inbox.decide(now)
         return
     file = root/"dist"/FEED
     manifest = root/"release.json"
@@ -428,7 +435,7 @@ def run(root, now):
                     state["held"][key]["notified"]=True
             if all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
                 seen = {s["url"] for c in existing+cards if c["id"] not in held for s in c["sources"]}
-                proposals = mobile_review.proposals(review,evidence,seen,now.date())
+                proposals = mobile_review.proposals(review,evidence,seen,now.date(),measures=measures)
                 inbox.invite(proposals,recent_issues)
         except Exception:
             print("::warning::Private review unavailable. Pending warnings will be retried.")
@@ -466,9 +473,7 @@ def permitted(row,state):
     key = row["id"]
     if state.get("legacy",{}).get(key)==safety.fingerprint(row):
         return True
-    # This branch remains unreachable until an authenticated console exists.
-    return safety.CONSOLE_CONNECTED and safety.matches(
-        row,state.get("approvals",{}).get(key,{}), state.get("evidence",{}).get(key))
+    return console_review.permitted(row,state)
 
 
 def guard(root,now):
@@ -494,5 +499,19 @@ def guard(root,now):
 
 
 if __name__=="__main__":
-    action=guard if sys.argv[1:]==["guard"] else run
-    action(Path(__file__).resolve().parents[1],datetime.now(IST))
+    directory=Path(__file__).resolve().parents[1]
+    current=datetime.now(IST)
+    if sys.argv[1:] in (["before-push"],["acknowledge"]):
+        if os.getenv("GITHUB_EVENT_NAME")=="issues":
+            inbox=mobile_review.Inbox()
+            if console_review.COMMAND in (inbox.event["issue"].get("body") or ""):
+                if sys.argv[1]=="before-push":
+                    console_review.before_push(directory,current,inbox,sys.modules[__name__])
+                else:
+                    console_review.acknowledge(inbox)
+    elif sys.argv[1:]==["guard"]:
+        guard(directory,current)
+    elif not sys.argv[1:]:
+        run(directory,current)
+    else:
+        raise SystemExit("Unknown desk mode")

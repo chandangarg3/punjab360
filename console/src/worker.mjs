@@ -2,8 +2,9 @@ import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {begin,options,finish,signed} from './auth.mjs';
 import {sql,check,Denied,hash,throttle,audit} from './common.mjs';
 import {status} from './status.mjs';
+import {review} from './review.mjs';
 
-const assets=new Set(['/','/style.css','/app.mjs','/manifest.webmanifest','/sw.js',
+const assets=new Set(['/','/style.css','/app.mjs','/rules.mjs','/review.mjs','/manifest.webmanifest','/sw.js',
   '/brand/mark.svg','/brand/apple-touch-icon.png','/brand/manrope.woff2',
   '/brand/sourceserif4.woff2','/brand/notosansgurmukhi.woff2']);
 const headers={
@@ -59,13 +60,15 @@ async function api(req,path,env,id,fetcher) {
   if(path==='/api/start') return json(await begin(req,env,id));
   if(path==='/api/options') return json(await options(env,id,body));
   if(path==='/api/finish') return json(await finish(env,id,body));
-  check(['/api/home','/api/log','/api/logout'].includes(path),404);
+  const editorial=['/api/queue','/api/card','/api/confirm','/api/decision'].includes(path);
+  check(editorial||['/api/home','/api/log','/api/logout'].includes(path),404);
   const cookie=await signed(req,env,id,raw,body,path);
+  if(editorial)return json(await review(req,path,body,env,id,fetcher));
   if(path==='/api/logout') return json({cookie,signedOut:true});
   if(path==='/api/log') {
     const before=body.before??Number.MAX_SAFE_INTEGER;
     check(Number.isSafeInteger(before) && before>0,400);
-    const rows=await sql(db,'SELECT seq,at,event,note FROM activity WHERE seq<? ORDER BY seq DESC LIMIT 31',before).all();
+    const rows=await sql(db,'SELECT seq,at,event,note FROM timeline WHERE seq<? ORDER BY seq DESC LIMIT 31',before).all();
     return json({entries:rows.results.slice(0,30),more:rows.results.length>30});
   }
   await throttle(db,'status',6,60);

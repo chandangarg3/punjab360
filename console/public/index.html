@@ -26,7 +26,7 @@
 </form></section>
 <button type="button" hidden id="retry">Check access again</button>
 <div id="desk" hidden>
-<nav aria-label="Console"><button id="homeTab" aria-current="page">Overview</button><button id="logTab">Activity log</button><button id="logout">Sign out</button></nav>
+<nav aria-label="Console"><button id="homeTab" aria-current="page">Overview</button><button id="queueTab">Queue</button><button id="logTab">Activity log</button><button id="logout">Sign out</button></nav>
 <div class="intro"><div><p class="eyebrow">Chief Editor · India time</p><h1 id="title" tabindex="-1">Newsroom status</h1></div><button id="refresh">Refresh</button></div>
 <section id="home" aria-labelledby="title">
 <div class="summary"><p id="condition"></p><span id="asof"></span></div>
@@ -40,6 +40,40 @@
 </div>
 <aside><h2>Media publication</h2><p id="pause"></p><p class="note">A successful scan may leave the bulletin unchanged. The last check is not a publication time.</p></aside>
 </section>
+<section id="queue" aria-labelledby="title" hidden>
+<div id="cards"></div>
+<div id="story" hidden>
+<button id="back">← Review queue</button>
+<article class="evidence">
+<p class="eyebrow" id="badge"></p>
+<h2 id="storyName"></h2><p class="note" id="timing"></p><p id="why"></p>
+<div id="links"></div></article>
+<div class="grid">
+<article><h2>English</h2>
+<label>Title <output id="teCount"></output><input id="te" autocomplete="off"></label>
+<label>Brief <output id="beCount"></output><textarea id="be" rows="6" autocomplete="off"></textarea></label></article>
+<article lang="pa"><h2>ਪੰਜਾਬੀ</h2>
+<label>ਸਿਰਲੇਖ <output id="tpCount"></output><input id="tp" autocomplete="off"></label>
+<label>ਸੰਖੇਪ <output id="bpCount"></output><textarea id="bp" rows="6" autocomplete="off"></textarea></label></article>
+</div>
+<article>
+<h2>Evidence and notes</h2>
+<label>Original record URL<input type="url" id="primaryLink" autocomplete="off" placeholder="https://" spellcheck="false"></label>
+<label class="tick"><input type="checkbox" id="person">A private person is identified</label>
+<label>Private note<textarea id="notes" rows="2" maxlength="1500" autocomplete="off"></textarea></label>
+<div id="findings" aria-live="polite"></div>
+<div id="overlap" aria-live="polite"></div>
+<div class="actions"><button id="save">Save draft</button><span id="saved" role="status"></span></div>
+</article>
+<article class="reviewChecks"><h2>Evidence checklist</h2><div id="checks"></div>
+<div id="sensitive" hidden><label class="tick"><input id="read" type="checkbox">I read the primary source</label>
+<label>Type PUBLISH to confirm<input id="typed" autocomplete="off" spellcheck="false"></label></div>
+<div class="actions"><button id="preview">Preview both editions</button><button id="hold">Hold</button><button id="reject">Reject</button></div>
+<p id="hint" class="note"></p>
+<section id="question" hidden><label id="holdField">Reason for hold<input id="reasonHeld" maxlength="240"></label>
+<p id="questionText"></p><div class="actions"><button id="decide"></button><button id="cancel">Cancel</button></div></section>
+<section id="final" hidden><h2>Publication preview</h2><div id="copy"></div><button id="approve">Approve with this device</button></section>
+</article></div></section>
 <section id="history" aria-labelledby="title" hidden>
 <p class="note">Private console events in India time, newest first.</p><ol id="events"></ol>
 <button id="older" hidden>Earlier activity</button></section>

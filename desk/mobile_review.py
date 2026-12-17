@@ -1,4 +1,5 @@
-"""Private drafts and rejections. Issue edits and replies cannot approve publication."""
+"""Private drafts and rejections. Only the separate signed console path can approve."""
+from base64 import urlsafe_b64encode
 from collections import defaultdict
 from datetime import date, timedelta
 from hashlib import sha256
@@ -84,7 +85,27 @@ def topics(row):
             "Sensitive reporting. Check official confirmation and location. Do not infer a political motive or identify suspects.")
 
 
-def proposals(review,pool,seen,today):
+def review_cues(a,b,measures):
+    """Private editing hints. Never store or return the original article text."""
+    runs=set()
+    for item in (a,b):
+        for field in ("title","description"):
+            words=safety.normal(item[field]).lower().split()[:53]
+            for start in range(len(words)-9):
+                phrase=" ".join(words[start:start+10])
+                runs.add(sha256(phrase.encode()).hexdigest()[:16])
+    flags=[]
+    if safety.name_cues(a["title"]) & safety.name_cues(b["title"]):
+        flags.append("name")
+    if measures:
+        # Check quantities separately, even when the title also matches a name.
+        left,right=(measures(r["title"]) for r in (a,b))
+        if any(left[u]!=right[u] for u in left.keys() & right.keys()):
+            flags.append("figures")
+    return dict(flags=flags,runs=sorted(runs))
+
+
+def proposals(review,pool,seen,today,measures=None):
     rows={r["url"]:r for r in review if r["url"] not in seen}
     matches=defaultdict(dict)
     for r in pool:
@@ -113,7 +134,7 @@ def proposals(review,pool,seen,today):
         token=digest([u for _,_,u in links])[:24]
         stamp=digest([ids,[(r["author"],r["description"]) for r in (a,b)],copy])[:32]
         result[token]=dict(key=token,stamp=stamp,topic=category,titles=titles,briefs=briefs,
-                           reason=reason,links=links,ids=ids,
+                           reason=reason,links=links,ids=ids,cues=review_cues(a,b,measures),
                            tier=safety.tier(" ".join([facts.text(a),facts.text(b),*titles,*briefs]),
                                             private_person=key[0] in ("registration","mohali")))
     return result
@@ -122,13 +143,17 @@ def proposals(review,pool,seen,today):
 def form(p,legacy=False):
     links="\n".join(f"- [{name} · {day}]({url})" for name,day,url in p["links"])
     options="\n".join("- [ ] "+option for option in (HOLD,REJECT))
+    hints=""
+    if p.get("cues"):
+        data=urlsafe_b64encode(json.dumps(p["cues"],separators=(",",":")).encode()).decode().rstrip("=")
+        hints=f"<!-- tpi-cues:{data} -->\n"
     return (f"**The Punjab Index** · Chief Editor · Tier {p['tier']} · {p['topic'].title()}\n\n{p['reason']}\n\n{links}\n\n"
             f"### English\n{p['titles'][0]}\n\n{p['briefs'][0]}\n\n"
             f"### ਪੰਜਾਬੀ\n{p['titles'][1]}\n\n{p['briefs'][1]}\n\n"
             f"{EMAIL if safety.EMAIL_DECISIONS and not legacy else ''}"
             "### Decision\nEdit the four text lines with **⋯ → Edit** if needed. Keep each brief within 360 characters and 80 words. "
             "Publication requires the authenticated console. Choose one box below. To resume a hold, uncheck it first.\n\n"
-            f"{options}\n\n<!-- tpi-review:{p['key']}:{p['stamp']} -->")
+            f"{options}\n\n{hints}<!-- tpi-review:{p['key']}:{p['stamp']} -->")
 
 
 def checked(body):
