@@ -1,0 +1,25 @@
+{
+  "name": "punjab-index-console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "assets": "node prepare.mjs",
+    "test": "node --test test/worker.test.mjs",
+    "bundle": "node prepare.mjs && wrangler deploy --dry-run --outdir .build/worker",
+    "browser": "node test/browser.mjs",
+    "check": "npm run bundle && npm test && npm run browser"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.2.1",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261210.1",
+    "playwright-core": "1.66.0",
+    "wrangler": "4.175.0"
+  }
+}

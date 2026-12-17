@@ -1,0 +1,23 @@
+{
+  "name": "The Punjab Index · Chief Editor",
+  "short_name": "Index Desk",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F2E8",
+  "theme_color": "#123D3C",
+  "icons": [
+    {
+      "src": "/brand/mark.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
