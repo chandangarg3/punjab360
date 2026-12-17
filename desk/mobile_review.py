@@ -1,0 +1,254 @@
+"""Owner-only editorial decisions through private GitHub issue edits. No public endpoint."""
+from collections import defaultdict
+from datetime import date, timedelta
+from hashlib import sha256
+from pathlib import Path
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+import json
+import os
+import re
+import sys
+
+import corroborate as facts
+from sources import TRIBUNE, ABP
+
+REPO = "chandangarg3/punjab360"
+OWNER = "chandangarg3"
+OWNER_ID = 98130776
+BOT = "github-actions[bot]"
+PREFIX = "[Review] "
+MARKER = re.compile(r"<!-- tpi-review:([a-f0-9]{24}):([a-f0-9]{32}) -->")
+APPROVE = "Approve both editions for publication. I checked the sources, rights and sensitive claims."
+HOLD = "Hold for more evidence"
+REJECT = "Reject this story"
+OPTIONS = (APPROVE,HOLD,REJECT)
+
+
+def digest(value):
+    return sha256(json.dumps(value,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+
+
+def topics(row):
+    """Private drafts only. Never interpolate a publisher's headline or story text."""
+    en = row["publisher"] == TRIBUNE
+    t = facts.text(row)
+    if re.search(r"\b(?:retracted|correction|fake|false|denied)\b|ਖੰਡਨ|ਸੋਧ|ਝੂਠ",t,re.I):
+        return
+    for key,values in facts.facts(row):
+        category,title,summary = facts.copy(key,values)
+        yield (key,values), (category,title,summary,
+            "The reports match on the event but did not clear automatic publication. Check dates, original reporting and any dispute.")
+    # Editorial prompts use only matched facts. Never infer delivery from a proposal.
+    if en:
+        fiscal = re.search(r"\bPunjab (?:government |govt |finance minister )?(?:presents|tables|presented|tabled) (?:the |its )?(?:state )?budget\b",t,re.I)
+        rolls = re.search(r"\bPunjab\b",t) and re.search(r"\b(?:draft electoral rolls?|draft voter lists?) (?:were |have been )?(?:released|published)\b",t,re.I)
+    else:
+        fiscal = "ਪੰਜਾਬ" in t and re.search(r"ਬਜਟ (?:ਪੇਸ਼|ਪੇਸ਼) ਕੀਤਾ",t)
+        rolls = "ਪੰਜਾਬ" in t and re.search(r"(?:ਡਰਾਫਟ|ਮੁੱਢਲੀ) ਵੋਟਰ ਸੂਚੀ (?:ਪ੍ਰਕਾਸ਼ਿਤ|ਜਾਰੀ)",t)
+    if fiscal:
+        yield ("budget",row["date"]), ("economy",
+            ["Punjab presents its state budget","ਪੰਜਾਬ ਦਾ ਬਜਟ ਪੇਸ਼ ਹੋਇਆ"],
+            ["The Tribune and ABP Sanjha report that Punjab has presented its budget. The proposals set out planned spending. Actual expenditure will be recorded in the accounts.",
+             "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਪੰਜਾਬ ਦਾ ਬਜਟ ਪੇਸ਼ ਹੋਇਆ ਹੈ। ਬਜਟ ਵਿੱਚ ਪ੍ਰਸਤਾਵਿਤ ਖ਼ਰਚੇ ਦਰਸਾਏ ਗਏ ਹਨ। ਅਸਲ ਖ਼ਰਚੇ ਦਾ ਵੇਰਵਾ ਸਰਕਾਰੀ ਖਾਤਿਆਂ ਵਿੱਚ ਮਿਲੇਗਾ।"],
+            "Check the fiscal year and original budget. Distinguish allocations from actual expenditure.")
+    if rolls:
+        yield ("draft-roll",row["date"]), ("elections",
+            ["Draft electoral rolls published in Punjab","ਪੰਜਾਬ ਵਿੱਚ ਵੋਟਰ ਸੂਚੀਆਂ ਦਾ ਖਰੜਾ ਜਾਰੀ"],
+            ["The Tribune and ABP Sanjha report the release of draft electoral rolls in Punjab. The draft is a preliminary record. Entries can change before final publication.",
+             "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਪੰਜਾਬ ਵਿੱਚ ਵੋਟਰ ਸੂਚੀਆਂ ਦਾ ਖਰੜਾ ਜਾਰੀ ਹੋਇਆ ਹੈ। ਅੰਤਿਮ ਸੂਚੀ ਜਾਰੀ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਵਿੱਚ ਤਬਦੀਲੀਆਂ ਹੋ ਸਕਦੀਆਂ ਹਨ।"],
+            "Check the issuing authority, jurisdiction and election. Any voter guidance requires separate official verification.")
+    if en:
+        court = all(x in t.lower() for x in ("waris punjab de","supreme court","registration","refused to entertain","election commission"))
+        safety = all(x in t.lower() for x in ("mohali","congress","president","shot dead","chandigarh"))
+    else:
+        court = all(x in t for x in ("ਵਾਰਿਸ ਪੰਜਾਬ ਦੇ","ਸੁਪਰੀਮ ਕੋਰਟ","ਰਜਿਸਟ੍ਰੇਸ਼ਨ","ਸੁਣਵਾਈ ਕਰਨ ਤੋਂ ਇਨਕਾਰ","ਚੋਣ ਕਮਿਸ਼ਨ"))
+        safety = all(x in t for x in ("ਮੋਹਾਲੀ","ਕਾਂਗਰਸ","ਪ੍ਰਧਾਨ","ਗੋਲੀ","ਚੰਡੀਗੜ੍ਹ")) and bool(re.search("ਕਤਲ|ਮ੍ਰਿਤਕ",t))
+    if court:
+        yield ("registration",row["date"]), ("elections",
+            ["Supreme Court declines to hear plea on party registration",
+             "ਪਾਰਟੀ ਦੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਬਾਰੇ ਪਟੀਸ਼ਨ ਸੁਣਨ ਤੋਂ ਸੁਪਰੀਮ ਕੋਰਟ ਦਾ ਇਨਕਾਰ"],
+            ["PTI and ABP Sanjha report that the Supreme Court declined to hear Akali Dal (Waris Punjab De)’s request for a faster decision by the Election Commission on its registration application. The reports do not establish the outcome of that application.",
+             "ਪੀਟੀਆਈ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਸੁਪਰੀਮ ਕੋਰਟ ਨੇ ਅਕਾਲੀ ਦਲ (ਵਾਰਿਸ ਪੰਜਾਬ ਦੇ) ਦੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਦੀ ਅਰਜ਼ੀ ਬਾਰੇ ਚੋਣ ਕਮਿਸ਼ਨ ਤੋਂ ਛੇਤੀ ਫ਼ੈਸਲਾ ਕਰਵਾਉਣ ਲਈ ਦਾਇਰ ਪਟੀਸ਼ਨ ਸੁਣਨ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ ਹੈ। ਇਨ੍ਹਾਂ ਰਿਪੋਰਟਾਂ ਤੋਂ ਅਰਜ਼ੀ ਦੇ ਨਤੀਜੇ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੁੰਦੀ।"],
+            "Election and court reporting. Verify the order and the current registration status. Check whether both outlets used the same wire.")
+    if safety:
+        yield ("mohali",row["date"]), ("politics",
+            ["Mohali district Congress president shot dead in Chandigarh",
+             "ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਮੋਹਾਲੀ ਜ਼ਿਲ੍ਹਾ ਕਾਂਗਰਸ ਦੇ ਪ੍ਰਧਾਨ ਦਾ ਗੋਲੀਆਂ ਮਾਰ ਕੇ ਕਤਲ"],
+            ["The Tribune and ABP Sanjha report that the Mohali district Congress president was killed in a shooting in Chandigarh. The reports do not establish a motive.",
+             "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਗੋਲੀਬਾਰੀ ਦੌਰਾਨ ਮੋਹਾਲੀ ਜ਼ਿਲ੍ਹਾ ਕਾਂਗਰਸ ਦੇ ਪ੍ਰਧਾਨ ਦੀ ਮੌਤ ਹੋ ਗਈ। ਇਨ੍ਹਾਂ ਰਿਪੋਰਟਾਂ ਤੋਂ ਘਟਨਾ ਦੇ ਕਾਰਨ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੁੰਦੀ।"],
+            "Sensitive reporting. Check official confirmation and location. Do not infer a political motive or identify suspects.")
+
+
+def proposals(review,pool,seen,today):
+    rows={r["url"]:r for r in review if r["url"] not in seen}
+    matches=defaultdict(dict)
+    for r in pool:
+        url=r["url"]
+        if (url not in rows or r["publisher"] not in (TRIBUNE,ABP)
+                or not today-timedelta(days=1)<=date.fromisoformat(r["date"])<=today
+                or not re.fullmatch(r"https://(?:www\.tribuneindia\.com|punjabi\.abplive\.com)/[a-zA-Z0-9/_-]+",url)):
+            continue
+        for key,copy in topics(r):
+            if key[0]=="registration" and r["publisher"]==TRIBUNE and r["author"]!="PTI":
+                continue
+            matches[key][url]=(r,copy)
+    result={}
+    for key,items in matches.items():
+        if len(items)!=2:
+            continue
+        (a,copy),(b,other)=sorted(items.values(),key=lambda pair:pair[0]["publisher"],reverse=True)
+        if (copy!=other or (a["publisher"],b["publisher"])!=(TRIBUNE,ABP)
+                or a["author"]==b["author"] or not a["author"] or not b["author"]
+                or a["description"]==b["description"] or not a["description"] or not b["description"]):
+            continue
+        category,titles,briefs,reason=copy
+        ids=[rows[r["url"]]["ref"] for r in (a,b)]
+        links=[(r["publisher"],r["date"],r["url"]) for r in (a,b)]
+        # Stable across repeated scans. A changed lead cannot inherit an old decision.
+        token=digest([u for _,_,u in links])[:24]
+        stamp=digest([ids,[(r["author"],r["description"]) for r in (a,b)],copy])[:32]
+        result[token]=dict(key=token,stamp=stamp,topic=category,titles=titles,briefs=briefs,
+                           reason=reason,links=links,ids=ids)
+    return result
+
+
+def form(p):
+    links="\n".join(f"- [{name} · {day}]({url})" for name,day,url in p["links"])
+    options="\n".join("- [ ] "+option for option in OPTIONS)
+    return (f"@{OWNER} · **The Punjab Index** · {p['topic'].title()}\n\n{p['reason']}\n\n{links}\n\n"
+            f"### English\n{p['titles'][0]}\n\n{p['briefs'][0]}\n\n"
+            f"### ਪੰਜਾਬੀ\n{p['titles'][1]}\n\n{p['briefs'][1]}\n\n"
+            "### Decision\nEdit the four text lines with **⋯ → Edit** if needed. Keep each brief within 360 characters and 80 words. "
+            "Choose one box below. To resume a hold, uncheck it first.\n\n"
+            f"{options}\n\n<!-- tpi-review:{p['key']}:{p['stamp']} -->")
+
+
+def checked(body):
+    return [s for s in OPTIONS if "- [x] "+s in body or "- [X] "+s in body]
+
+
+def parse(body,p):
+    # Only the four editable lines may differ from the freshly regenerated card.
+    expected=form(p).replace("- [ ] "+APPROVE,"- [x] "+APPROVE).splitlines()
+    actual=body.replace("- [X] ","- [x] ").splitlines()
+    if len(expected)!=len(actual):
+        raise ValueError("Unexpected format")
+    fields={}
+    for heading,lang in (("### English","EN"),("### ਪੰਜਾਬੀ","PA")):
+        i=expected.index(heading)
+        for k,idx in (("TITLE_",i+1),("TEXT_",i+3)):
+            fields[k+lang]=actual[idx].strip()
+            expected[idx]=actual[idx]
+    if expected!=actual:
+        raise ValueError("Evidence or controls changed")
+    return dict(fields,DESK_TOPIC=p["topic"])
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args):
+        raise ValueError("Unexpected GitHub redirect")
+
+
+def api(path,method="GET",data=None):
+    request=Request("https://api.github.com/repos/"+REPO+path,method=method,
+                    data=json.dumps(data).encode() if data else None,
+                    headers={"Authorization":"Bearer "+os.environ["REVIEW_TOKEN"],
+                             "Accept":"application/vnd.github+json","Content-Type":"application/json",
+                             "User-Agent":"Punjab-Index-Editorial"})
+    with build_opener(NoRedirect()).open(request,timeout=10) as res:
+        return json.load(res)
+
+
+def bot_card(issue):
+    return ("pull_request" not in issue and issue["user"]["login"]==BOT and issue["user"]["id"]==41898282
+            and issue["title"].startswith(PREFIX) and issue["state"]=="open")
+
+
+class Inbox:
+    def __init__(self,request=api,env=None):
+        self.api=request
+        self.env=env if env is not None else os.environ
+        self.event=json.loads(Path(self.env["GITHUB_EVENT_PATH"]).read_bytes())
+        repo=self.event["repository"]
+        if not (repo["private"] and repo["full_name"]==REPO and repo["id"]==1483152942
+                and repo["owner"]["id"]==OWNER_ID and self.env["GITHUB_REF"]=="refs/heads/approved-preview"):
+            raise ValueError("Unexpected repository")
+
+    def recent(self):
+        return self.api("/issues?state=all&sort=created&direction=desc&per_page=100")
+
+    def invite(self,proposals,recent):
+        if not proposals or self.env["GITHUB_EVENT_NAME"] not in ("schedule","push"):
+            return
+        # Never alert a shared or public repository, even after a visibility change.
+        repo=self.api("")
+        if not repo["private"] or repo["subscribers_count"]>1:
+            print("::warning::Review requires a private repository with restricted access")
+            return
+        people=self.api("/collaborators?per_page=2")
+        if any(r["id"]!=OWNER_ID for r in people):
+            print("::warning::Review requires owner-only access")
+            return
+        seen={s[1] for issue in recent for s in MARKER.finditer(issue.get("body") or "")}
+        for key in sorted(set(proposals)-seen)[:2]:
+            p=proposals[key]
+            issue=self.api("/issues","POST",dict(title=PREFIX+p["titles"][0],body=form(p),assignees=[OWNER]))
+            if not bot_card(issue) or [a["login"] for a in issue["assignees"]]!=[OWNER]:
+                raise ValueError("Review assignment failed")
+            print("Private review requested",issue["number"])
+
+    def current(self):
+        event=self.event
+        issue=event.get("issue",{})
+        if not (self.env["GITHUB_EVENT_NAME"]=="issues" and event["action"]=="edited"
+                and self.env["GITHUB_ACTOR"]==self.env["GITHUB_TRIGGERING_ACTOR"]==OWNER
+                and self.env["GITHUB_RUN_ATTEMPT"]=="1" and event["sender"]["id"]==OWNER_ID
+                and "body" in event["changes"] and bot_card(issue)):
+            return
+        self.path="/issues/"+str(int(issue["number"]))
+        latest=self.api(self.path)
+        if not bot_card(latest) or latest["body"]!=issue["body"] or latest["updated_at"]!=issue["updated_at"]:
+            return
+        return issue["body"].replace("\r\n","\n")
+
+    def finish(self,status):
+        body=self.current()
+        if not body:
+            return
+        title=self.event["issue"]["title"][len(PREFIX):]
+        self.api(self.path,"PATCH",dict(title=f"[{status}] {title}",
+                 body=f"**{status}**\n\n"+body.split("### Decision\n")[0]+"\n"+MARKER.search(body)[0]))
+
+    def decide(self,proposals,review,validate):
+        body=self.current()
+        if not body or not MARKER.search(body):
+            return
+        choice=checked(body)
+        previous=checked(self.event["changes"]["body"]["from"] or "")
+        if len(choice)!=1 or choice[0] in previous or choice==[HOLD]:
+            return
+        if choice==[REJECT]:
+            self.finish("Rejected")
+            return
+        key,stamp=MARKER.search(body).groups()
+        p=proposals.get(key)
+        if not p or stamp!=p["stamp"]:
+            self.finish("Evidence expired")
+            return
+        try:
+            return validate(review,p["ids"],parse(body,p))
+        except ValueError:
+            reset=body.replace("- [x] "+APPROVE,"- [ ] "+APPROVE).replace("- [X] "+APPROVE,"- [ ] "+APPROVE)
+            if self.current()==body:
+                self.api(self.path,"PATCH",dict(title=PREFIX+"Fix copy · "+p["titles"][0],body=reset))
+            print("::warning::Check bilingual formatting or figures. Uncheck and recheck approval after correcting.")
+            return
+
+
+if __name__=="__main__":
+    inbox=Inbox()
+    if sys.argv[1]=="guard":
+        if not inbox.current():
+            raise SystemExit("Review changed. Discarding the superseded publication.")
+    elif sys.argv[1]=="finish":
+        inbox.finish("Approved for release")

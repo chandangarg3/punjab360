@@ -1,6 +1,8 @@
 name: Punjab Index newsroom
 run-name: ${{ github.event.schedule == '23 1-23/2 * * *' && 'Primary newsroom scan' || github.event_name == 'schedule' && 'Backup newsroom check' || github.event_name == 'push' && 'Newsroom release check' || 'Editorial desk' }}
 on:
+  issues:
+    types: [edited]
   schedule:
     - cron: '23 1-23/2 * * *'
     - cron: '23 0-22/2 * * *'
@@ -35,12 +37,20 @@ on:
 permissions:
   contents: write
   actions: read
+  issues: write
 concurrency:
   group: punjab-index-desk
-  cancel-in-progress: false
+  queue: max
 jobs:
   check:
-    if: github.repository == 'chandangarg3/punjab360' && github.ref == 'refs/heads/approved-preview'
+    if: >-
+      github.repository == 'chandangarg3/punjab360' && github.event.repository.private &&
+      github.ref == 'refs/heads/approved-preview' &&
+      (github.event_name != 'issues' ||
+       (github.actor == 'chandangarg3' && github.event.sender.id == 98130776 &&
+        github.event.issue.user.login == 'github-actions[bot]' &&
+        startsWith(github.event.issue.title, '[Review] ') && github.event.changes.body &&
+        contains(github.event.issue.body, '- [x]')))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -78,10 +88,11 @@ jobs:
             echo "Check the previous deployment on Cloudflare." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Check publication rules
-        run: python3 -B desk/test_desk.py
+        run: python3 -B -m unittest discover -s desk -p 'test_*.py'
       - name: Check sources and prepare verified updates
         if: steps.timer.outputs.skip != 'true'
         env:
+          REVIEW_TOKEN: ${{ github.token }}
           RECORD_IDS: ${{ inputs.records }}
           DESK_TOPIC: ${{ inputs.topic }}
           TITLE_EN: ${{ inputs.title_en }}
@@ -98,9 +109,12 @@ jobs:
       - name: Publish only changed public bulletin and manifest
         env:
           GH_TOKEN: ${{ github.token }}
+          REVIEW_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- dist/newsroom-feed.js; then exit 0; fi
+          if [[ "$GITHUB_EVENT_NAME" == "issues" ]]; then python3 -B desk/mobile_review.py guard; fi
           git add -- dist/newsroom-feed.js release.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update verified bilingual Punjab bulletin"
           gh auth setup-git
           git push origin HEAD:approved-preview
+          if [[ "$GITHUB_EVENT_NAME" == "issues" ]]; then python3 -B desk/mobile_review.py finish; fi

@@ -16,6 +16,7 @@ from sources import ABP, ABP_STATE, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fe
 from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
 import prices
 import corroborate
+import mobile_review
 
 
 TOPICS = {
@@ -188,7 +189,7 @@ def auctions(raw, today, review):
                 review.append(review_entry(RBI, "economy", day, "Check auction records", url))
 
 
-def scan(raw, today, get=fetch, known=None, disputed=None):
+def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
     review, candidates, health, pool = [], [], [], []
     for source in (*SOURCES,MOSPI):
         try:
@@ -220,6 +221,8 @@ def scan(raw, today, get=fetch, known=None, disputed=None):
         candidates.extend(corroborate.briefs(pool,RISK))
     if disputed is not None:
         disputed.update(row["url"] for row in pool if corroborate.contested(row,RISK))
+    if evidence is not None:
+        evidence.extend(pool)
     return candidates, list({r["url"]:r for r in review}.values()), health
 
 
@@ -327,6 +330,10 @@ def approval(review, env):
             or env.get("GITHUB_TRIGGERING_ACTOR") != "chandangarg3" or env.get("VERIFIED") != "true"
             or env.get("GITHUB_RUN_ATTEMPT") != "1"):
         raise ValueError("Owner approval and a fresh verification are required")
+    return validate_copy(review,refs,env)
+
+
+def validate_copy(review, refs, env):
     records = {r["ref"]: r for r in review}
     if not 1 <= len(refs) <= 4 or any(key not in records for key in refs):
         raise ValueError("Evidence changed or expired. Check the newest review list")
@@ -391,9 +398,36 @@ def run(root, now):
         raise ValueError("Unexpected release inventory")
     prev = json.loads(file.read_text(encoding="utf8").partition("=")[2].strip().removesuffix(";"))
     known = {r["id"]: r["date"] for r in prev["items"]}
-    disputed = set()
-    cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(), known=known, disputed=disputed)
+    disputed, evidence = set(), []
+    cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(),
+                                 known=known, disputed=disputed, evidence=evidence)
     approved = approval(review, os.environ)
+    if os.getenv("REVIEW_TOKEN"):
+        inbox = mobile_review.Inbox()
+        recent_issues=[]
+        try:
+            recent_issues=inbox.recent()
+            # A pending, held or rejected draft cannot later slip into the automated lane.
+            blocked={s["url"] for c in cards if c.get("verification") for s in c["sources"]
+                     if any(i["user"]["login"]==mobile_review.BOT and
+                            mobile_review.MARKER.search(i.get("body") or "") and s["url"] in i["body"]
+                            for i in recent_issues)}
+            cards=[c for c in cards if not c.get("verification") or not any(s["url"] in blocked for s in c["sources"])]
+        except Exception as exc:
+            cards=[c for c in cards if not c.get("verification")]
+            recent_issues=None
+            print("::warning::Unable to verify previous decisions",type(exc).__name__,getattr(exc,"code",""))
+        seen = {s["url"] for c in prev["items"]+cards for s in c["sources"]}
+        proposals = mobile_review.proposals(review,evidence,seen,now.date())
+        if os.getenv("GITHUB_EVENT_NAME")=="issues":
+            approved = inbox.decide(proposals,review,validate_copy)
+            if not approved:
+                return
+        elif recent_issues is not None and not approved and all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
+            try:
+                inbox.invite(proposals,recent_issues)
+            except Exception as exc:
+                print("::warning::Private editorial inbox unavailable",type(exc).__name__,getattr(exc,"code",""))
     if approved:
         cards.insert(0, approved)
     items, warnings = merge(prev["items"], cards, now.date(), disputed)
