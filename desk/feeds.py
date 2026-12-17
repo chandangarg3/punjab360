@@ -28,6 +28,8 @@ def metadata(payload, hosts, expected, *, atom=False, regional=False, punjabi=Fa
         link = item.find("{*}link")
         url = next((a.get("href", "") for a in item.findall("{*}link")
                     if a.get("rel", "alternate") == "alternate"), "") if atom else (link.text or "" if link is not None else "")
+        if re.search(r"[<>\\\x00-\x1f]",title+url):
+            continue
         parts = urlsplit(url)
         valid = title and parts.scheme == "https" and parts.netloc.lower() in hosts
         if not valid:

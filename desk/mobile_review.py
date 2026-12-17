@@ -1,4 +1,4 @@
-"""Owner decisions via private issue edits and GitHub notification replies."""
+"""Private drafts and rejections. Issue edits and replies cannot approve publication."""
 from collections import defaultdict
 from datetime import date, timedelta
 from hashlib import sha256
@@ -10,10 +10,9 @@ import re
 import sys
 
 import corroborate as facts
+import safety
 from sources import TRIBUNE, ABP
 
-REPO = "chandangarg3/punjab360"
-OWNER = "chandangarg3"
 OWNER_ID = 98130776
 BOT = "github-actions[bot]"
 PREFIX = "[Review] "
@@ -38,12 +37,12 @@ def topics(row):
     """Private drafts only. Never interpolate a publisher's headline or story text."""
     en = row["publisher"] == TRIBUNE
     t = facts.text(row)
-    if re.search(r"\b(?:retracted|correction|fake|false|denied)\b|ਖੰਡਨ|ਸੋਧ|ਝੂਠ",t,re.I):
+    if safety.premature(t) or re.search(r"\b(?:retracted|correction|fake|false|denied)\b|ਖੰਡਨ|ਸੋਧ|ਝੂਠ",t,re.I):
         return
     for key,values in facts.facts(row):
         category,title,summary = facts.copy(key,values)
         yield (key,values), (category,title,summary,
-            "The reports match on the event but did not clear automatic publication. Check dates, original reporting and any dispute.")
+            "Review both reports. Check dates, original reporting and any dispute before a console decision.")
     # Editorial prompts use only matched facts. Never infer delivery from a proposal.
     if en:
         fiscal = re.search(r"\bPunjab (?:government |govt |finance minister )?(?:presents|tables|presented|tabled) (?:the |its )?(?:state )?budget\b",t,re.I)
@@ -54,34 +53,34 @@ def topics(row):
     if fiscal:
         yield ("budget",row["date"]), ("economy",
             ["Punjab presents its state budget","ਪੰਜਾਬ ਦਾ ਬਜਟ ਪੇਸ਼ ਹੋਇਆ"],
-            ["The Tribune and ABP Sanjha report that Punjab has presented its budget. The proposals set out planned spending. Actual expenditure will be recorded in the accounts.",
+            ["Punjab’s budget presentation was reported by The Tribune and ABP Sanjha. The proposals set out planned spending. Actual expenditure will be recorded in the accounts.",
              "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਪੰਜਾਬ ਦਾ ਬਜਟ ਪੇਸ਼ ਹੋਇਆ ਹੈ। ਬਜਟ ਵਿੱਚ ਪ੍ਰਸਤਾਵਿਤ ਖ਼ਰਚੇ ਦਰਸਾਏ ਗਏ ਹਨ। ਅਸਲ ਖ਼ਰਚੇ ਦਾ ਵੇਰਵਾ ਸਰਕਾਰੀ ਖਾਤਿਆਂ ਵਿੱਚ ਮਿਲੇਗਾ।"],
             "Check the fiscal year and original budget. Distinguish allocations from actual expenditure.")
     if rolls:
         yield ("draft-roll",row["date"]), ("elections",
             ["Draft electoral rolls published in Punjab","ਪੰਜਾਬ ਵਿੱਚ ਵੋਟਰ ਸੂਚੀਆਂ ਦਾ ਖਰੜਾ ਜਾਰੀ"],
-            ["The Tribune and ABP Sanjha report the release of draft electoral rolls in Punjab. The draft is a preliminary record. Entries can change before final publication.",
+            ["The release of draft electoral rolls in Punjab was reported by The Tribune and ABP Sanjha. The draft is a preliminary record. Entries can change before final publication.",
              "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਪੰਜਾਬ ਵਿੱਚ ਵੋਟਰ ਸੂਚੀਆਂ ਦਾ ਖਰੜਾ ਜਾਰੀ ਹੋਇਆ ਹੈ। ਅੰਤਿਮ ਸੂਚੀ ਜਾਰੀ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਵਿੱਚ ਤਬਦੀਲੀਆਂ ਹੋ ਸਕਦੀਆਂ ਹਨ।"],
             "Check the issuing authority, jurisdiction and election. Any voter guidance requires separate official verification.")
     if en:
         court = all(x in t.lower() for x in ("waris punjab de","supreme court","registration","refused to entertain","election commission"))
-        safety = all(x in t.lower() for x in ("mohali","congress","president","shot dead","chandigarh"))
+        violence = all(x in t.lower() for x in ("mohali","congress","president","shot dead","chandigarh"))
     else:
         court = all(x in t for x in ("ਵਾਰਿਸ ਪੰਜਾਬ ਦੇ","ਸੁਪਰੀਮ ਕੋਰਟ","ਰਜਿਸਟ੍ਰੇਸ਼ਨ","ਸੁਣਵਾਈ ਕਰਨ ਤੋਂ ਇਨਕਾਰ","ਚੋਣ ਕਮਿਸ਼ਨ"))
-        safety = all(x in t for x in ("ਮੋਹਾਲੀ","ਕਾਂਗਰਸ","ਪ੍ਰਧਾਨ","ਗੋਲੀ","ਚੰਡੀਗੜ੍ਹ")) and bool(re.search("ਕਤਲ|ਮ੍ਰਿਤਕ",t))
+        violence = all(x in t for x in ("ਮੋਹਾਲੀ","ਕਾਂਗਰਸ","ਪ੍ਰਧਾਨ","ਗੋਲੀ","ਚੰਡੀਗੜ੍ਹ")) and bool(re.search("ਕਤਲ|ਮ੍ਰਿਤਕ",t))
     if court:
         yield ("registration",row["date"]), ("elections",
             ["Supreme Court declines to hear plea on party registration",
              "ਪਾਰਟੀ ਦੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਬਾਰੇ ਪਟੀਸ਼ਨ ਸੁਣਨ ਤੋਂ ਸੁਪਰੀਮ ਕੋਰਟ ਦਾ ਇਨਕਾਰ"],
-            ["PTI and ABP Sanjha report that the Supreme Court declined to hear Akali Dal (Waris Punjab De)’s request for a faster decision by the Election Commission on its registration application. The reports do not establish the outcome of that application.",
+            ["As reported by PTI and ABP Sanjha, the Supreme Court declined to hear Akali Dal (Waris Punjab De)’s request for a faster decision by the Election Commission on its registration application. The reports do not establish the outcome of that application.",
              "ਪੀਟੀਆਈ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਸੁਪਰੀਮ ਕੋਰਟ ਨੇ ਅਕਾਲੀ ਦਲ (ਵਾਰਿਸ ਪੰਜਾਬ ਦੇ) ਦੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਦੀ ਅਰਜ਼ੀ ਬਾਰੇ ਚੋਣ ਕਮਿਸ਼ਨ ਤੋਂ ਛੇਤੀ ਫ਼ੈਸਲਾ ਕਰਵਾਉਣ ਲਈ ਦਾਇਰ ਪਟੀਸ਼ਨ ਸੁਣਨ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ ਹੈ। ਇਨ੍ਹਾਂ ਰਿਪੋਰਟਾਂ ਤੋਂ ਅਰਜ਼ੀ ਦੇ ਨਤੀਜੇ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੁੰਦੀ।"],
             "Election and court reporting. Verify the order and the current registration status. Check whether both outlets used the same wire.")
-    if safety:
+    if violence:
         yield ("mohali",row["date"]), ("politics",
             ["Mohali district Congress president shot dead in Chandigarh",
              "ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਮੋਹਾਲੀ ਜ਼ਿਲ੍ਹਾ ਕਾਂਗਰਸ ਦੇ ਪ੍ਰਧਾਨ ਦਾ ਗੋਲੀਆਂ ਮਾਰ ਕੇ ਕਤਲ"],
-            ["The Tribune and ABP Sanjha report that the Mohali district Congress president was killed in a shooting in Chandigarh. The reports do not establish a motive.",
-             "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਗੋਲੀਬਾਰੀ ਦੌਰਾਨ ਮੋਹਾਲੀ ਜ਼ਿਲ੍ਹਾ ਕਾਂਗਰਸ ਦੇ ਪ੍ਰਧਾਨ ਦੀ ਮੌਤ ਹੋ ਗਈ। ਇਨ੍ਹਾਂ ਰਿਪੋਰਟਾਂ ਤੋਂ ਘਟਨਾ ਦੇ ਕਾਰਨ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੁੰਦੀ।"],
+            ["The fatal shooting of the Mohali district Congress president in Chandigarh was reported by The Tribune and ABP Sanjha. The reports do not establish a motive.",
+             "ਦਿ ਟ੍ਰਿਬਿਊਨ ਅਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਗੋਲੀਬਾਰੀ ਦੌਰਾਨ ਮੋਹਾਲੀ ਜ਼ਿਲ੍ਹਾ ਕਾਂਗਰਸ ਦੇ ਪ੍ਰਧਾਨ ਦੀ ਮੌਤ ਹੋ ਗਈ। ਇਨ੍ਹਾਂ ਰਿਪੋਰਟਾਂ ਤੋਂ ਘਟਨਾ ਦਾ ਕਾਰਨ ਸਪਸ਼ਟ ਨਹੀਂ ਹੁੰਦਾ।"],
             "Sensitive reporting. Check official confirmation and location. Do not infer a political motive or identify suspects.")
 
 
@@ -114,41 +113,26 @@ def proposals(review,pool,seen,today):
         token=digest([u for _,_,u in links])[:24]
         stamp=digest([ids,[(r["author"],r["description"]) for r in (a,b)],copy])[:32]
         result[token]=dict(key=token,stamp=stamp,topic=category,titles=titles,briefs=briefs,
-                           reason=reason,links=links,ids=ids)
+                           reason=reason,links=links,ids=ids,
+                           tier=safety.tier(" ".join([facts.text(a),facts.text(b),*titles,*briefs]),
+                                            private_person=key[0] in ("registration","mohali")))
     return result
 
 
 def form(p,legacy=False):
     links="\n".join(f"- [{name} · {day}]({url})" for name,day,url in p["links"])
-    options="\n".join("- [ ] "+option for option in OPTIONS)
-    return (f"@{OWNER} · **The Punjab Index** · {p['topic'].title()}\n\n{p['reason']}\n\n{links}\n\n"
+    options="\n".join("- [ ] "+option for option in (HOLD,REJECT))
+    return (f"**The Punjab Index** · Chief Editor · Tier {p['tier']} · {p['topic'].title()}\n\n{p['reason']}\n\n{links}\n\n"
             f"### English\n{p['titles'][0]}\n\n{p['briefs'][0]}\n\n"
             f"### ਪੰਜਾਬੀ\n{p['titles'][1]}\n\n{p['briefs'][1]}\n\n"
-            f"{'' if legacy else EMAIL}"
+            f"{EMAIL if safety.EMAIL_DECISIONS and not legacy else ''}"
             "### Decision\nEdit the four text lines with **⋯ → Edit** if needed. Keep each brief within 360 characters and 80 words. "
-            "Choose one box below. To resume a hold, uncheck it first.\n\n"
+            "Publication requires the authenticated console. Choose one box below. To resume a hold, uncheck it first.\n\n"
             f"{options}\n\n<!-- tpi-review:{p['key']}:{p['stamp']} -->")
 
 
 def checked(body):
     return [s for s in OPTIONS if "- [x] "+s in body or "- [X] "+s in body]
-
-
-def parse(body,p):
-    # Only the four editable lines may differ from the freshly regenerated card.
-    expected=form(p,legacy=EMAIL not in body).replace("- [ ] "+APPROVE,"- [x] "+APPROVE).splitlines()
-    actual=body.replace("- [X] ","- [x] ").splitlines()
-    if len(expected)!=len(actual):
-        raise ValueError("Unexpected format")
-    fields={}
-    for heading,lang in (("### English","EN"),("### ਪੰਜਾਬੀ","PA")):
-        i=expected.index(heading)
-        for k,idx in (("TITLE_",i+1),("TEXT_",i+3)):
-            fields[k+lang]=actual[idx].strip()
-            expected[idx]=actual[idx]
-    if expected!=actual:
-        raise ValueError("Evidence or controls changed")
-    return dict(fields,DESK_TOPIC=p["topic"])
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -157,7 +141,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def api(path,method="GET",data=None):
-    request=Request("https://api.github.com/repos/"+REPO+path,method=method,
+    request=Request("https://api.github.com/repos/"+os.environ["GITHUB_REPOSITORY"]+path,method=method,
                     data=json.dumps(data).encode() if data else None,
                     headers={"Authorization":"Bearer "+os.environ["REVIEW_TOKEN"],
                              "Accept":"application/vnd.github+json","Content-Type":"application/json",
@@ -177,16 +161,29 @@ class Inbox:
         self.env=env if env is not None else os.environ
         self.event=json.loads(Path(self.env["GITHUB_EVENT_PATH"]).read_bytes())
         repo=self.event["repository"]
-        if not (repo["private"] and repo["full_name"]==REPO and repo["id"]==1483152942
+        if not (repo["private"] and repo["full_name"]==self.env["GITHUB_REPOSITORY"] and repo["id"]==1483152942
                 and repo["owner"]["id"]==OWNER_ID and self.env["GITHUB_REF"]=="refs/heads/approved-preview"):
             raise ValueError("Unexpected repository")
+        self.owner=repo["owner"]["login"]
 
     def recent(self):
-        return self.api("/issues?state=all&sort=created&direction=desc&per_page=100")
+        # Never make an older rejected pair eligible merely by filling one page.
+        rows=[]
+        for page in range(1,11):
+            batch=self.api(f"/issues?state=all&sort=created&direction=desc&per_page=100&page={page}")
+            rows.extend(batch)
+            if len(batch)<100:
+                return rows
+        raise ValueError("Incomplete decision history")
 
     def invite(self,proposals,recent):
         if not proposals or self.env["GITHUB_EVENT_NAME"] not in ("schedule","push"):
             return
+        if not self.restricted():
+            return
+        self._create(proposals,recent)
+
+    def restricted(self):
         # Never alert a shared or public repository, even after a visibility change.
         repo=self.api("")
         if not repo["private"] or repo["subscribers_count"]>1:
@@ -196,27 +193,32 @@ class Inbox:
         if any(r["id"]!=OWNER_ID for r in people):
             print("::warning::Review requires owner-only access")
             return
+        return True
+
+    def _create(self,proposals,recent):
         seen={s[1] for issue in recent for s in MARKER.finditer(issue.get("body") or "")}
         for key in sorted(set(proposals)-seen)[:2]:
             p=proposals[key]
-            issue=self.api("/issues","POST",dict(title=PREFIX+p["titles"][0],body=form(p),assignees=[OWNER]))
-            if not bot_card(issue) or [a["login"] for a in issue["assignees"]]!=[OWNER]:
+            issue=self.api("/issues","POST",dict(title=PREFIX+p["titles"][0],body=form(p),assignees=[self.owner]))
+            if not bot_card(issue) or [a["login"] for a in issue["assignees"]]!=[self.owner]:
                 raise ValueError("Review assignment failed")
             print("Private review requested",issue["number"])
 
     def current(self):
         event=self.event
         issue=event.get("issue",{})
-        if not (self.env["GITHUB_ACTOR"]==self.env["GITHUB_TRIGGERING_ACTOR"]==OWNER
+        if not (self.env["GITHUB_ACTOR"]==self.env["GITHUB_TRIGGERING_ACTOR"]==self.owner
                 and self.env["GITHUB_RUN_ATTEMPT"]=="1" and event["sender"]["id"]==OWNER_ID
                 and bot_card(issue)):
             return
         self.path="/issues/"+str(int(issue["number"]))
         if self.env["GITHUB_EVENT_NAME"]=="issue_comment":
+            if not safety.EMAIL_DECISIONS:
+                return
             # GitHub posts an email reply as a comment. Only its original creation
             # may decide a draft. Never parse quoted prose or infer intent.
             c=event["comment"]
-            if not (event["action"]=="created" and c["user"]["login"]==OWNER
+            if not (event["action"]=="created" and c["user"]["login"]==self.owner
                     and c["user"]["id"]==OWNER_ID and c["user"]["type"]=="User"
                     and not c.get("performed_via_github_app") and c["created_at"]==c["updated_at"]
                     and c["body"].strip().lower() in REPLIES):
@@ -246,47 +248,32 @@ class Inbox:
         self.api(self.path,"PATCH",dict(title=f"[{status}] {title}",
                  body=f"**{status}**\n\n"+body.split("### Decision\n")[0].replace(EMAIL,"")+"\n"+MARKER.search(body)[0]))
 
-    def decide(self,proposals,review,validate):
+    def decide(self, now):
+        # The issue channel can hold or reject, never mint an approval.
         body=self.current()
         if not body or not MARKER.search(body):
             return
-        reply=self.env["GITHUB_EVENT_NAME"]=="issue_comment"
-        if reply:
-            if checked(body):
-                return
-            choice=[REPLIES[self.event["comment"]["body"].strip().lower()]]
-        else:
-            choice=checked(body)
-            previous=checked(self.event["changes"]["body"]["from"] or "")
-            if len(choice)!=1 or choice[0] in previous or choice==[HOLD]:
-                return
-        if choice==[REJECT]:
+        if safety.expired(self.event["issue"]["created_at"],now):
+            self.finish("Expired")
+            return
+        if self.env["GITHUB_EVENT_NAME"] != "issues":
+            return
+        if checked(body)==[REJECT] and REJECT not in checked(self.event["changes"]["body"]["from"] or ""):
             self.finish("Rejected")
-            return
-        key,stamp=MARKER.search(body).groups()
-        p=proposals.get(key)
-        if not p or stamp!=p["stamp"]:
-            self.finish("Evidence expired")
-            return
-        if reply:
-            # No approval by email of a draft changed since the notification.
-            if body not in (form(p),form(p,legacy=True)):
-                return
-            body=body.replace("- [ ] "+APPROVE,"- [x] "+APPROVE)
-        try:
-            return validate(review,p["ids"],parse(body,p))
-        except ValueError:
-            reset=body.replace("- [x] "+APPROVE,"- [ ] "+APPROVE).replace("- [X] "+APPROVE,"- [ ] "+APPROVE)
-            if self.current()==body:
-                self.api(self.path,"PATCH",dict(title=PREFIX+"Fix copy · "+p["titles"][0],body=reset))
-            print("::warning::Check bilingual formatting or figures. Uncheck and recheck approval after correcting.")
-            return
 
+    def expire(self, recent, now):
+        for issue in recent:
+            if (bot_card(issue) and MARKER.search(issue.get("body") or "")
+                    and safety.expired(issue["created_at"],now)):
+                path="/issues/"+str(int(issue["number"]))
+                current=self.api(path)
+                if bot_card(current) and current["updated_at"]==issue["updated_at"]:
+                    self.api(path,"PATCH",dict(title="[Expired] "+issue["title"][len(PREFIX):]))
 
-if __name__=="__main__":
-    inbox=Inbox()
-    if sys.argv[1]=="guard":
-        if not inbox.current():
-            raise SystemExit("Review changed. Discarding the superseded publication.")
-    elif sys.argv[1]=="finish":
-        inbox.finish("Approved for release")
+    def notify(self, ids):
+        if not ids or not self.restricted():
+            return False
+        self.api("/issues","POST",dict(title="[Under review] Published evidence changed",
+                 body="Chief Editor review required. Entries withdrawn.\n\n"+"\n".join(
+                     "- "+k for k in sorted(ids) if re.fullmatch("[a-z0-9-]+",k)),assignees=[self.owner]))
+        return True

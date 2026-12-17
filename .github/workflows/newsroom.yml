@@ -1,38 +1,12 @@
 name: Punjab Index newsroom
 run-name: ${{ github.event.schedule == '23 1-23/2 * * *' && 'Primary newsroom scan' || github.event_name == 'schedule' && 'Backup newsroom check' || github.event_name == 'push' && 'Newsroom release check' || 'Editorial desk' }}
 on:
-  issue_comment:
-    types: [created]
   issues:
     types: [edited]
   schedule:
     - cron: '23 1-23/2 * * *'
     - cron: '23 0-22/2 * * *'
   workflow_dispatch:
-    inputs:
-      records:
-        description: "Review IDs separated by spaces. Leave blank to scan only."
-        type: string
-      topic:
-        type: choice
-        description: Reviewed topic
-        options: [politics, economy, elections, statistics]
-      title_en:
-        description: English headline
-        type: string
-      title_pa:
-        description: Punjabi headline
-        type: string
-      text_en:
-        description: English brief (360 characters and 80 words maximum)
-        type: string
-      text_pa:
-        description: Punjabi brief (360 characters and 80 words maximum)
-        type: string
-      verified:
-        type: boolean
-        default: false
-        description: "I checked original evidence, independence, rights, both editions and sensitive claims. Publish this copy."
   push:
     branches: [approved-preview]
     paths: ['.github/workflows/newsroom.yml', 'desk/**']
@@ -46,16 +20,14 @@ concurrency:
 jobs:
   check:
     if: >-
-      github.repository == 'chandangarg3/punjab360' && github.event.repository.private &&
+      github.event.repository.id == 1483152942 && github.event.repository.private &&
+      github.event.repository.owner.id == 98130776 &&
       github.ref == 'refs/heads/approved-preview' &&
-      ((github.event_name != 'issues' && github.event_name != 'issue_comment') ||
-       (github.actor == 'chandangarg3' && github.event.sender.id == 98130776 &&
-        !github.event.issue.pull_request && github.event.issue.state == 'open' &&
-        github.event.issue.user.login == 'github-actions[bot]' &&
-        startsWith(github.event.issue.title, '[Review] ') &&
-        ((github.event_name == 'issues' && github.event.changes.body && contains(github.event.issue.body, '- [x]')) ||
-         (github.event_name == 'issue_comment' && github.event.comment.user.id == 98130776 &&
-          (startsWith(github.event.comment.body, 'approve') || startsWith(github.event.comment.body, 'reject'))))))
+      (github.event_name != 'issues' ||
+       (github.event.sender.id == github.event.repository.owner.id &&
+        github.event.issue.state == 'open' && github.event.issue.user.login == 'github-actions[bot]' &&
+        startsWith(github.event.issue.title, '[Review] ') && github.event.changes.body &&
+        contains(github.event.issue.body, '- [x]')))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -93,33 +65,25 @@ jobs:
             echo "Check the previous deployment on Cloudflare." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Check publication rules
-        run: python3 -B -m unittest discover -s desk -p 'test_*.py'
+        run: |
+          python3 -B -m unittest discover -s desk -p 'test_*.py'
+          node desk/test_edge.mjs
       - name: Check sources and prepare verified updates
         if: steps.timer.outputs.skip != 'true'
         env:
           REVIEW_TOKEN: ${{ github.token }}
-          RECORD_IDS: ${{ inputs.records }}
-          DESK_TOPIC: ${{ inputs.topic }}
-          TITLE_EN: ${{ inputs.title_en }}
-          TITLE_PA: ${{ inputs.title_pa }}
-          TEXT_EN: ${{ inputs.text_en }}
-          TEXT_PA: ${{ inputs.text_pa }}
-          VERIFIED: ${{ inputs.verified }}
         run: python3 -B desk/desk.py
-      - name: Verify public release
+      - name: Verify changed release
         run: |
-          if ! git diff --quiet -- dist/newsroom-feed.js; then
-            python3 -B verify_release.py
-          fi
-      - name: Publish only changed public bulletin and manifest
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REVIEW_TOKEN: ${{ github.token }}
+          if ! git diff --quiet -- dist; then python3 -B verify_release.py; fi
+      - name: Record private checks and release only verified changes
         run: |
-          if git diff --quiet -- dist/newsroom-feed.js; then exit 0; fi
-          if [[ "$GITHUB_EVENT_NAME" == issue* ]]; then python3 -B desk/mobile_review.py guard; fi
-          git add -- dist/newsroom-feed.js release.json
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update verified bilingual Punjab bulletin"
+          git add -- desk-state.json
+          git add -u -- dist release.json
+          if git diff --cached --quiet; then exit 0; fi
+          python3 -B desk/desk.py guard
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record newsroom safety checks"
           gh auth setup-git
           git push origin HEAD:approved-preview
-          if [[ "$GITHUB_EVENT_NAME" == issue* ]]; then python3 -B desk/mobile_review.py finish; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
