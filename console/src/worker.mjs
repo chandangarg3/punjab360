@@ -2,9 +2,11 @@ import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {begin,options,finish,signed} from './auth.mjs';
 import {sql,check,Denied,hash,throttle,audit} from './common.mjs';
 import {status} from './status.mjs';
-import {review} from './review.mjs';
+import {review,pullInbox} from './review.mjs';
+import {alerts,notify} from './alerts.mjs';
+import {expirePhotos} from './photos.mjs';
 
-const assets=new Set(['/','/style.css','/app.mjs','/rules.mjs','/review.mjs','/stories.mjs','/photos.mjs','/manifest.webmanifest','/sw.js',
+const assets=new Set(['/','/style.css','/app.mjs','/rules.mjs','/review.mjs','/stories.mjs','/photos.mjs','/alerts.mjs','/controls.mjs','/push.js','/manifest.webmanifest','/sw.js',
   '/brand/mark.svg','/brand/apple-touch-icon.png','/brand/manrope.woff2',
   '/brand/sourceserif4.woff2','/brand/notosansgurmukhi.woff2']);
 const headers={
@@ -60,9 +62,10 @@ async function api(req,path,env,id,fetcher) {
   if(path==='/api/start') return json(await begin(req,env,id));
   if(path==='/api/options') return json(await options(env,id,body));
   if(path==='/api/finish') return json(await finish(env,id,body));
-  const editorial=['/api/queue','/api/card','/api/confirm','/api/decision','/api/leads','/api/published','/api/prepare','/api/submit','/api/photo'].includes(path);
-  check(editorial||['/api/home','/api/log','/api/logout'].includes(path),404);
+  const editorial=['/api/queue','/api/card','/api/confirm','/api/decision','/api/leads','/api/published','/api/prepare','/api/submit','/api/photo','/api/settings'].includes(path);
+  check(editorial||['/api/home','/api/log','/api/logout','/api/alerts'].includes(path),404);
   const cookie=await signed(req,env,id,raw,body,path);
+  if(path==='/api/alerts')return json(await alerts(req,body,env,id));
   if(editorial)return json(await review(req,path,body,env,id,fetcher));
   if(path==='/api/logout') return json({cookie,signedOut:true});
   if(path==='/api/log') {
@@ -72,7 +75,18 @@ async function api(req,path,env,id,fetcher) {
     return json({entries:rows.results.slice(0,30),more:rows.results.length>30});
   }
   await throttle(db,'status',6,60);
-  return json(await status(env,fetcher));
+  const report=await status(env,fetcher);
+  if(env.REQUEST_ISSUE){
+    try{
+      const [{cards,skipped},settings]=await Promise.all([review(req,'/api/queue',{},env,id,fetcher),
+        review(req,'/api/settings',{},env,id,fetcher).catch(()=>null)]);
+      if(settings)report.controls={pause:settings.pause,at:settings.at};
+      const pending=cards.filter(c=>c.mode!=='queued');
+      report.waiting={sensitive:pending.filter(c=>c.tier==='C').length,other:pending.filter(c=>c.tier==='B').length,
+        soon:pending.filter(c=>c.expires*1000-Date.now()<21600000).length,skipped};
+    }catch{report.waiting=null}
+  }
+  return json(report);
 }
 
 // Only the default export handles deployed requests. Tests supply fictional JWKS and offline feeds.
@@ -107,4 +121,18 @@ export function createHandler(keys=remote,fetcher=fetch) {
   };
 }
 const handler=createHandler();
-export default {fetch(req,env){return handler(req,env)}};
+export async function poll(env,fetcher=fetch){
+  if(env.POLLING!=='enabled'||!env.DB)return;
+  await expirePhotos(env.DB);
+  let data;
+  try{
+    data=await pullInbox(env,fetcher);
+    const health=await status(env,fetcher);
+    if(health.jobs?.failures && !health.jobs.primarySuccess)data.scanFailed=true;
+  }catch{
+    // Retain pending deliveries on an incomplete read. No credentials or URLs are logged.
+    data={scanFailed:true,events:[]};
+  }
+  await notify(env,data,fetcher);
+}
+export default {fetch(req,env){return handler(req,env)},scheduled(_event,env,ctx){ctx.waitUntil(poll(env))}};

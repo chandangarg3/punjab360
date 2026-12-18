@@ -197,7 +197,7 @@ def inspect(inbox,now):
     require(marker)
     sig=handoff.signed(marker[1])
     require(sig["type"]=="request" and sig["repo"]==handoff.REPO and sig["issue"]==number
-            and sig["action"] in ("draft","correct","pull","remove","new","pause")
+            and sig["action"] in ("draft","correct","pull","remove","new","settings")
             and re.fullmatch(r"[\w-]{32,64}",sig["op"],re.ASCII)
             and sig["at"]<=now.timestamp()<sig["until"]<=sig["at"]+900)
     handoff.device(inbox,sig)
@@ -272,10 +272,10 @@ def request(root,now,inbox,desk):
     require(sha256((root/"dist"/desk.FEED).read_bytes()).hexdigest()==manifest["files"][desk.FEED])
     old=None
     sources=[]
-    if action=="pause":
-        import desk_pause
-        desk_pause.change(ROOT/"controls.json",sig)
-        journal(state,"pause","controls",int(now.timestamp()),note=sig["topic"])
+    if action=="settings":
+        import desk_controls
+        desk_controls.change(ROOT/"controls.json",sig)
+        journal(state,"pause","controls",int(now.timestamp()),note="on" if sig["settings"]["pause"] else "off")
     elif action=="draft":
         seen={s["url"] for row in rows.values() for s in row["sources"]}
         row=find_lead(desk,now,target,sig["hash"],seen)
@@ -291,7 +291,7 @@ def request(root,now,inbox,desk):
             state["election_changes"]=[]
             handoff.write_feed(root,manifest,feed,desk)
         sources=original_sources(old)
-    if action not in ("pause","remove"):
+    if action not in ("settings","remove"):
         try:
             require(sig["topic"] in TOPICS and (not old or old["category"]==sig["topic"]))
             ctx=context(sig,now,sources)

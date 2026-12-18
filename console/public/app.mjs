@@ -1,3 +1,5 @@
+import {alertDesk} from './alerts.mjs';
+import {controlPanel} from './controls.mjs';
 import {reviewDesk} from './review.mjs';
 import {storyDesk,verifyDevice} from './stories.mjs';
 const $=id=>document.getElementById(id);
@@ -61,7 +63,7 @@ async function request(action,data={},start=null) {
 function clearPrivate() {
   epoch++;
   review.clear();
-  stories.clear();
+  stories.clear();notices.clear();controls.clear();text('waiting','');
   $('desk').hidden=$('entry').hidden=$('retry').hidden=true;
   $('events').replaceChildren();
   for(const name of ['condition','asof','attempt','success','health','primary','failures','edition','pause'])text(name,'');
@@ -105,6 +107,8 @@ function act(fn){
 const confirmDevice=options=>verifyDevice(options,encode,decode);
 const review=reviewDesk({request,date,encode,act,confirmDevice});
 const stories=storyDesk({request,date,encode,act,confirmDevice});
+const notices=alertDesk({request,date,act,decode});
+const controls=controlPanel({stories,act});
 async function begin() {
   if (!window.PublicKeyCredential || !window.isSecureContext || !crypto.subtle)throw new Error('device');
   const result=await api('start');
@@ -154,6 +158,8 @@ async function login() {
   } else await display('home');
 }
 function overview(data) {
+  const w=data.waiting;
+  text('waiting',w?w.sensitive+' sensitive · '+w.other+' routine · '+w.soon+' expiring soon'+(w.skipped?' · Some cards unavailable':''):'Queue status unavailable.');
   const {live,edition,jobs}=data;
   const stale=live && (!live.checked || data.at-Date.parse(live.checked)/1000>3*3600);
   const gaps=[live,edition,jobs].some(x=>!x) || !live.attempt || !jobs.primarySuccess || !edition.checked;
@@ -168,8 +174,9 @@ function overview(data) {
   text('edition',date(edition?.checked));
   text('pause',data.pauseAtBuild===null?'PAUSE setting unavailable':
     'PAUSE was '+(data.pauseAtBuild?'on':'off')+' in this build. Live setting unverified.');
+  if(data.controls)text('pause','PAUSE '+(data.controls.pause?'on':'off')+' · desk receipt '+date(data.controls.at*1000)+' IST');
 }
-const labels={image:'Image uploaded',saved:'Draft saved',held:'Story held',rejected:'Story rejected',queued:'Approval sent to desk',
+const labels={created:'Card created',expiring:'Expiring soon',published:'Released by desk',corrected:'Correction recorded',rechecked:'Recheck passed',recheck_failed:'Recheck failed',withdrawn:'Withdrawn',pause:'Desk settings changed',push_on:'Push enabled',push_off:'Push disabled',push_sent:'Push accepted',push_failed:'Push failed',scan_failed:'Scan failed',image:'Image uploaded',saved:'Draft saved',held:'Story held',rejected:'Story rejected',queued:'Approval sent to desk',
   enrolled:'Device registered',login:'Signed in',logout:'Signed out',denied:'Access denied',
   expired:'Session expired',revoked:'Device revoked',scan_unavailable:'Check unavailable'};
 function log(data,append) {
@@ -188,14 +195,16 @@ function log(data,append) {
   }
   $('older').hidden=!data.more;
 }
-const titles={home:'Newsroom status',queue:'Review queue',leads:'Story leads',published:'Published stories',log:'Activity log'};
+const titles={home:'Newsroom status',queue:'Review queue',leads:'Story leads',published:'Published stories',inbox:'Inbox',settings:'Desk settings',log:'Activity log'};
 async function display(tab,proof=null) {
   const home=tab==='home';
-  const data=await request(tab,{},proof);
+  const data=tab==='inbox'?null:await request(tab,{},proof);
   review.clear();
-  stories.clear();
+  stories.clear();notices.clear();controls.clear();
   const library=['leads','published'].includes(tab);
-  if(home)overview(data);else if(tab==='queue')await review.list(data);else if(library)stories.show(data,tab);else log(data,false);
+  if(tab==='inbox')await notices.load();
+  else if(tab==='settings')controls.show(data);
+  else if(home)overview(data);else if(tab==='queue')await review.list(data);else if(library)stories.show(data,tab);else log(data,false);
   view=tab;
   for (const name of Object.keys(titles)) {
     if(tab===name)$(name+'Tab').setAttribute('aria-current','page');
@@ -203,6 +212,8 @@ async function display(tab,proof=null) {
   }
   text('title',titles[tab]);
   $('library').hidden=!library;
+  $('noticeBox').hidden=tab!=='inbox';
+  $('settings').hidden=tab!=='settings';
   $('home').hidden=!home;
   $('history').hidden=tab!=='log';
   $('queue').hidden=tab!=='queue';
