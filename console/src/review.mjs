@@ -130,7 +130,7 @@ async function queue(api){
       if(!bot(i) || time(i.created_at)+172800<=now())continue;
       try{
         const c=await parse(i);
-        cards.push({issue:c.issue,mode:c.mode,tier:assess(c).tier,title:c.title[0],sources:c.sources,
+        cards.push({issue:c.issue,mode:c.mode,hash:c.revision,tier:assess(c).tier,title:c.title[0],sources:c.sources,
           expires:c.expires,created:c.created});
       }catch{skipped++}
     }
@@ -199,16 +199,36 @@ export async function snapshot(api){
   for(const k of ['leads','published','events'])result[k]=Array.from({length:total},(_,i)=>pages.get(i+1)[k]).flat();
   return result;
 }
+function controlsOf(s){
+  const {pause,polls,exit_windows}=s;
+  check(typeof pause==='boolean' && Array.isArray(polls) && Array.isArray(exit_windows),503,'unavailable');
+  return {pause,polls,exit_windows};
+}
+function validateSettings(data){
+  const date=t=>typeof t==='string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:00\+05:30$/.test(t) &&
+    Number.isFinite(Date.parse(t)) && new Date(Date.parse(t)+19800000).toISOString().slice(0,19)===t.slice(0,19);
+  check(data && Object.keys(data).length===3 && typeof data.pause==='boolean' &&
+    Array.isArray(data.polls) && data.polls.length<=40 && data.polls.every(date) &&
+    Array.isArray(data.exit_windows) && data.exit_windows.length<=40 &&
+    data.exit_windows.every(a=>Array.isArray(a) && a.length===2 && a.every(date) && a[0]<a[1]),422);
+}
+export async function pullInbox(env,fetcher=fetch) {
+  const api=client(env,fetcher);
+  await restricted(api);
+  const [index,inbox]=await Promise.all([snapshot(api),queue(api)]);
+  return {cards:inbox.cards,events:index.events,scanFailed:index.scanFailed===true || now()-index.at>4*3600};
+}
 async function commandRequest(req,path,b,env,id,api){
   const db=env.DB,n=Number(env.REQUEST_ISSUE);
   check(Number.isSafeInteger(n)&&n>0&&n!==Number(env.DEVICE_ISSUE),503,'unavailable');
   const {action,topic,target,hash:digest,op}=b;
-  check(['draft','new','correct','pull','remove'].includes(action)&&/^[\w-]{32,64}$/.test(op) &&
+  check(['draft','new','correct','pull','remove','settings'].includes(action)&&/^[\w-]{32,64}$/.test(op) &&
     typeof target==='string' && clean(target,180) && typeof digest==='string' &&
-    ['politics','economy','statistics','elections'].includes(topic),422);
+    (action==='settings'?topic==='controls':['politics','economy','statistics','elections'].includes(topic)),422);
+  const settings=action==='settings'?b.settings:null;
   const row=await session(req,db,id);
   check(row,401,'session');
-  const binding=await hash(canonical([row.session_hash,n,op,action,target,digest,topic]));
+  const binding=await hash(canonical([row.session_hash,n,op,action,target,digest,topic,settings]));
   const url='/issues/'+n;
   const item=await api(url);
   check(item.number===n && item.state==='open' && item.user.id===owner && !item.pull_request &&
@@ -229,7 +249,11 @@ async function commandRequest(req,path,b,env,id,api){
     check(prev.until<=now(),409,'pending');
   }
   const s=await snapshot(api);
-  if(action==='new')check(!target && !digest,422);
+  if(action==='settings'){
+    validateSettings(settings);
+    check(!target && digest===await hex(canonical(controlsOf(s))),409);
+    check(digest!==await hex(canonical(settings)),422);
+  }else if(action==='new')check(!target && !digest,422);
   else{
     const record=(action==='draft'?s.leads:s.published).find(r=>r.id===target);
     check(record && record.hash===digest && record.topic===topic,409);
@@ -251,7 +275,7 @@ async function commandRequest(req,path,b,env,id,api){
     check(fresh.body===item.body && fresh.updated_at===item.updated_at && fresh.state==='open' &&
       fresh.title===item.title && fresh.user.id===owner,409);
     check((await session(req,db,id))?.session_hash===row.session_hash,401,'session');
-    const at=now(),packet=await seal(env,{type:'request',repo,issue:n,op,at,until:at+900,generation,action,target,hash:digest,topic});
+    const at=now(),packet=await seal(env,{type:'request',repo,issue:n,op,at,until:at+900,generation,action,target,hash:digest,topic,settings});
     const body='<!-- tpi-request:'+packet+' -->';
     const saved=await api(url,{body});
     check(saved.number===n && saved.body===body,409);
@@ -266,6 +290,10 @@ export async function review(req,path,body,env,id,fetcher) {
   await throttle(db,'review',35,60);
   await restricted(api);
   if(path==='/api/prepare'||path==='/api/submit')return commandRequest(req,path,body,env,id,api);
+  if(path==='/api/settings'){
+    const s=await snapshot(api),settings=controlsOf(s);
+    return {...settings,at:s.at,hash:await hex(canonical(settings))};
+  }
   if(path==='/api/leads'||path==='/api/published'){
     const {at,leads,published}=await snapshot(api);
     return {at,rows:path==='/api/leads'?leads:published};

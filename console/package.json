@@ -8,7 +8,7 @@
   },
   "scripts": {
     "assets": "node prepare.mjs",
-    "test": "node --test test/worker.test.mjs test/review.test.mjs test/photos.test.mjs",
+    "test": "node --test test/worker.test.mjs test/review.test.mjs test/photos.test.mjs test/alerts.test.mjs",
     "bundle": "node prepare.mjs && wrangler deploy --dry-run --outdir .build/worker",
     "browser": "node test/browser.mjs && node test/photo-browser.mjs",
     "check": "npm run bundle && npm test && npm run browser"

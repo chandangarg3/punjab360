@@ -13,6 +13,7 @@ export async function verifyDevice(options,encode,decode){
     clientExtensionResults:cred.getClientExtensionResults(),response}};
 }
 const prompts={
+  settings:'Send these settings for desk verification? Changes take effect after the private release. Manual review rules remain in force.',
   draft:'Start a private draft from this lead? Open the original reporting before writing.',
   new:'Start a blank story for review? Two independent records will be needed.',
   correct:'Open a correction draft? The current story remains visible until the replacement passes review.',
@@ -30,7 +31,7 @@ export function storyDesk({request,date,encode,act,confirmDevice}){
     const title=Array.isArray(item?.title)?item.title[0]:item?.title||topic;
     if(!confirm(prompts[action]+'\n\n'+title))return;
     act(async()=>{
-      const data={action,target:item?.id||'',hash:item?.hash||'',topic};
+      const data={action,target:item?.id||'',hash:item?.hash||'',topic,settings:item?.settings};
       const fingerprint=JSON.stringify(data);
       if(fingerprint!==pending?.fingerprint)pending={fingerprint,op:encode(crypto.getRandomValues(new Uint8Array(24)))};
       data.op=pending.op;
@@ -40,7 +41,7 @@ export function storyDesk({request,date,encode,act,confirmDevice}){
         if(!(await request('submit',data)).queued)throw Error('revision');
       }else if(!result.queued)throw Error('revision');
       pending=null;
-      $('message').textContent=['pull','remove'].includes(action)?
+      $('message').textContent=action==='settings'?'Settings sent. Refresh after the next desk receipt.':['pull','remove'].includes(action)?
         'Withdrawal requested. Check the public site after the desk processes it.':
         'Draft requested. Open the queue once the desk has processed it.';
       $('message').scrollIntoView({block:'nearest'});

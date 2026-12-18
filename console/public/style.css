@@ -80,6 +80,13 @@ article,aside,#events,.summary{padding-inline:1.05rem}
 #why,#copy p{margin-block:.55rem}
 #story output{float:right}
 textarea{display:block;width:100%;margin-top:.4rem;border:1px solid var(--ink);border-radius:.3rem;font:500 1rem/1.65 Manrope,"Noto Sans Gurmukhi",sans-serif;padding:.8rem;color:var(--ink);resize:vertical}
+#settings article,#noticeBox article{margin:1rem 0}
+#settings .actions,#logTools .actions{flex-wrap:wrap}
+#settings input[type=checkbox]{display:inline-block;min-height:0;width:1.35rem;height:1.35rem}
+#settings input[type=datetime-local]{min-width:0;max-width:100%;padding-inline:.25rem}
+#settings label{max-width:100%}
+#noticeBox li,#logTools li{overflow-wrap:anywhere;flex-wrap:wrap}
+@media(max-width:44rem){.wrap nav{grid-template-columns:repeat(4,minmax(0,1fr))}.wrap nav button{font-size:clamp(.7rem,3.3vw,.85rem);padding-inline:0;min-height:46px}}
 #story input{font-weight:500}
 #story img{max-width:100%;height:auto}
 #story figure{margin-inline:0;overflow-wrap:anywhere}

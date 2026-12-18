@@ -1,4 +1,5 @@
 // Keep identity, app HTML, API responses and all editorial data network-only.
+importScripts('/push.js');
 const cacheName='index-shell-1';
 const shell=new Set(['/brand/mark.svg','/brand/manrope.woff2','/brand/sourceserif4.woff2','/brand/notosansgurmukhi.woff2']);
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

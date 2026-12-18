@@ -12,6 +12,7 @@ export function memory() {
   store.exec(readFileSync('migrations/0002_review.sql','utf8'));
   store.exec(readFileSync('migrations/0002a_requests.sql','utf8'));
   store.exec(readFileSync('migrations/0003_photos.sql','utf8'));
+  store.exec(readFileSync('migrations/0004_alerts.sql','utf8'));
   return {
     store,
     prepare(q){

@@ -150,6 +150,8 @@ try {
   await view(page,'cards');
   assert.match(await page.innerText('#message'),/Approval queued/);
   fixtureData.inbox.verify();
+  // Each subsequent journey gets a fresh fixture minute. The runtime limits stay unchanged.
+  await db.prepare('UPDATE rate SET until_time=0').run();
   // Reopen the held item. A second independent desk simulation receives Tier C.
   await stories.first().click();
   await view(page,'story');
@@ -181,6 +183,7 @@ try {
   assert.equal(payload().action,'draft');
   command.body='Processed '+payload().op;
   await page.click('#publishedTab');
+  await page.getByRole('button',{name:'Pull back to review'}).waitFor();
   await view(page,'records');
   await snap(page,'published');
   await page.getByRole('button',{name:'Pull back to review'}).click();
@@ -206,6 +209,30 @@ try {
   await page.click('#approve');
   await view(page,'cards');
   fixtureData.inbox.verify(correction);
+  await db.prepare('UPDATE rate SET until_time=0').run();
+  command.body='Processed '+payload().op;
+  await page.click('#inboxTab');
+  await view(page,'noticeBox');
+  assert.match(await page.innerText('#noticeBox'),/Notifications/);
+  assert.match(await page.innerText('#noticeBox'),/New sensitive card/);
+  await page.click('#settingsTab');
+  await view(page,'settings');
+  await page.check('#paused');
+  await page.click('#addPoll');
+  await page.fill('#polls input','2031-01-12T09:00');
+  await view(page,'settings');
+  await snap(page,'settings');
+  await page.click('#applyControls');
+  await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('Settings sent'));
+  assert.equal(payload().settings.pause,true);
+  assert.deepEqual(payload().settings.polls,['2031-01-12T09:00:00+05:30']);
+  await page.click('#logTab');
+  await view(page,'logTools');
+  await page.fill('#auditQuery','saved');
+  await page.getByRole('button',{name:'Find',exact:true}).click();
+  await page.locator('#logTools ol li').first().waitFor();
+  assert.match(await page.innerText('#logTools ol'),/saved/);
+  console.log('PASS fictional inbox, signed settings, India time and activity search');
   const second=await phone(375);
   await view(second,'retry');
   assert.ok(await second.isHidden('#fields'));

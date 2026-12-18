@@ -86,7 +86,7 @@ jobs:
           if ! git diff --quiet -- dist; then python3 -B verify_release.py; fi
       - name: Record private checks and release only verified changes
         run: |
-          git add -- desk-state.json
+          git add -- desk-state.json desk/controls.json
           git add -u -- dist release.json
           shopt -s nullglob
           photos=(dist/assets/editor-*.jpg)
