@@ -74,12 +74,7 @@ def inspect(inbox,now):
             and sig["tier"] in ("B","C") and re.fullmatch("[a-zA-Z0-9_-]{32,64}",sig["op"])
             and sig["at"]<=now.timestamp()<sig["until"]<=sig["at"]+900
             and not safety.expired(issue["created_at"],now))
-    control_number=int(os.environ["CONSOLE_DEVICE_ISSUE"])
-    control=inbox.api("/issues/"+str(control_number))
-    require(control["number"]==control_number and control["state"]=="open" and not control.get("pull_request")
-            and control["user"]["id"]==mobile.OWNER_ID and control["title"]=="[Console device]")
-    match=re.fullmatch(r"<!-- tpi-device:(\S+) -->",control["body"])
-    require(match and signed(match[1])==dict(type="device",repo=REPO,issue=control_number,generation=sig["generation"]))
+    device(inbox,sig)
     # The exact saved revision must be the one that was presented for confirmation.
     saved=before.split("\n<!-- tpi-edit:")
     require(len(saved)==2 and saved[1].endswith(" -->") and front.split("\n<!-- tpi-edit:")[0]==saved[0])
@@ -88,6 +83,15 @@ def inspect(inbox,now):
     marker=mobile.MARKER.search(front)
     require(marker and (marker[1],marker[2])==(sig["key"],sig["stamp"]))
     return front,packet,sig,meta
+
+
+def device(inbox,sig):
+    control_number=int(os.environ["CONSOLE_DEVICE_ISSUE"])
+    control=inbox.api("/issues/"+str(control_number))
+    require(control["number"]==control_number and control["state"]=="open" and not control.get("pull_request")
+            and control["user"]["id"]==mobile.OWNER_ID and control["title"]=="[Console device]")
+    match=re.fullmatch(r"<!-- tpi-device:(\S+) -->",control["body"])
+    require(match and signed(match[1])==dict(type="device",repo=REPO,issue=control_number,generation=sig["generation"]))
 
 
 def permitted(card,state):
@@ -107,6 +111,7 @@ def figures(s):
 
 
 def publish(root,now,inbox,desk):
+    import editorial
     front,packet,sig,meta=inspect(inbox,now)
     feed=withdraw.read_js(root/"dist"/desk.FEED)
     manifest=json.loads((root/"release.json").read_bytes())
@@ -117,6 +122,35 @@ def publish(root,now,inbox,desk):
     records=withdraw.builtin(root)+feed["items"]
     key="editor-"+sig["key"]
     require(key not in state.get("published",{}) and key not in state.get("held",{}))
+    match=re.search(r"\n### English\n([^\n]+)\n\n([^\n]+)\n\n### ਪੰਜਾਬੀ\n([^\n]+)\n\n([^\n]+)\n\n### Decision\n",front)
+    require(match)
+    fields=dict(TITLE_EN=match[1],TEXT_EN=match[2],TITLE_PA=match[3],TEXT_PA=match[4])
+    ctx=None
+    if editorial.CONTEXT.search(front):
+        card,ctx=editorial.replacement(root,manifest,state,feed,records,now,desk,sig,front,meta,fields)
+        sensitive=True
+    else:
+        card,sensitive=paired(desk,records,sig,now,fields,state,meta)
+    require(card["category"]!="elections" or not safety.silent(controls,now))
+    require(all(figures(a)==figures(b) for a,b in [card["title"],card["summary"]]))
+    primary=meta.get("primary","")
+    require(sig["content"]==safety.fingerprint(card))
+    proof=safety.save_decision(state,card,datetime.fromtimestamp(sig["at"],IST),chief=True,
+        created=inbox.event["issue"]["created_at"],evidence=sig["stamp"],primary=[primary] if primary else [],
+        sensitive=sensitive,read_primary=sig["read"] is True,confirmation="PUBLISH" if sig["typed"] is True else "")
+    require(proof["tier"]==sig["tier"])
+    state.setdefault("receipts",{})[key]=packet
+    require(permitted(card,state))
+    editorial.accepted(root,manifest,state,feed,records,now,card,ctx)
+    feed["items"].insert(0,dict(card,desk=True))
+    state["election_changes"]=[key] if card["category"]=="elections" else []
+    rechecks.record(state,[card],now)
+    write_feed(root,manifest,feed,desk)
+    state_path.write_text(json.dumps(state,sort_keys=True,indent=2)+"\n",encoding="utf8",newline="\n")
+
+
+def paired(desk,records,sig,now,fields,state,meta):
+    key="editor-"+sig["key"]
     # Reconstruct the proposal with the same permitted readers. No user-supplied URL is fetched.
     pool,disputed=[],set()
     readers={desk.TRIBUNE,desk.ABP,desk.ABP_STATE}
@@ -125,12 +159,8 @@ def publish(root,now,inbox,desk):
     seen={s["url"] for r in records for s in r["sources"]}
     p=mobile.proposals(review,pool,seen,now.date()).get(sig["key"])
     require(p and p["stamp"]==sig["stamp"] and not any(u in disputed for _,_,u in p["links"]))
-    require(p["topic"]!="elections" or not safety.silent(controls,now))
-    match=re.search(r"\n### English\n([^\n]+)\n\n([^\n]+)\n\n### ਪੰਜਾਬੀ\n([^\n]+)\n\n([^\n]+)\n\n### Decision\n",front)
-    require(match)
-    env=dict(TITLE_EN=match[1],TEXT_EN=match[2],TITLE_PA=match[3],TEXT_PA=match[4],DESK_TOPIC=p["topic"])
-    card=desk.validate_copy(review,p["ids"],env)
-    require(all(figures(a)==figures(b) for a,b in [card["title"],card["summary"]]))
+    fields["DESK_TOPIC"]=p["topic"]
+    card=desk.validate_copy(review,p["ids"],fields)
     card.update(id=key,sources=[dict(name=n,date=d,url=u) for n,d,u in p["links"]])
     # Start both known publisher baselines before handoff. User-entered URLs are
     # excluded from this network step. Subsequent checks use the existing schedule.
@@ -142,21 +172,13 @@ def publish(root,now,inbox,desk):
     if primary:
         require(len(primary)<=550 and primary.startswith("https://") and not re.search(r'[\s<>"\\]',primary))
         card["sources"].append(dict(name="Primary record",url=primary))
-    require(sig["content"]==safety.fingerprint(card))
-    sensitive=p["tier"]=="C" or meta.get("privatePerson") is True or sig["tier"]=="C"
-    proof=safety.save_decision(state,card,datetime.fromtimestamp(sig["at"],IST),chief=True,
-        created=inbox.event["issue"]["created_at"],evidence=p["stamp"],primary=[primary] if primary else [],
-        sensitive=sensitive,read_primary=sig["read"] is True,confirmation="PUBLISH" if sig["typed"] is True else "")
-    require(proof["tier"]==sig["tier"])
-    state.setdefault("receipts",{})[key]=packet
-    require(permitted(card,state))
-    feed["items"].insert(0,dict(card,desk=True))
-    state["election_changes"]=[key] if card["category"]=="elections" else []
-    rechecks.record(state,[card],now)
+    return card,p["tier"]=="C" or meta.get("privatePerson") is True or sig["tier"]=="C"
+
+
+def write_feed(root,manifest,feed,desk):
     payload="window.punjabNews = "+json.dumps(feed,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c")+";\n"
     withdraw.write(root,manifest,desk.FEED,payload.encode("ascii"))
     (root/"release.json").write_bytes((json.dumps(manifest,indent=2)+"\n").encode())
-    state_path.write_text(json.dumps(state,sort_keys=True,indent=2)+"\n",encoding="utf8",newline="\n")
 
 
 def before_push(root,now,inbox,desk):

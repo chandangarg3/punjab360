@@ -27,7 +27,20 @@ export function figures(s) {
 }
 export function assess(c) {
   const errors=[], tips=[...(c.tips||[])];
+  const correcting=['pull','correct'].includes(c.context?.action);
   const text=[...c.title,...c.summary].join(' ').normalize('NFKC');
+  if(correcting){
+    const [en,pa]=c.correction;
+    if(!/[a-z]/i.test(en)||!/[਀-੿]/.test(pa)||figures(en)!==figures(pa)||/[<>]|https?:\/\//i.test(en+pa)||
+       c.correction.some(t=>size(t)>360||words(t)>80))errors.push('Explain the change in both languages with matching figures.');
+  }
+  if(c.context && !c.sources.length){
+    try{
+      const u=new URL(c.supporting);
+      if(u.protocol!=='https:'||u.username||u.password||u.port||!u.pathname.slice(1)||u.href!==c.supporting||
+         u.hostname===new URL(c.primary).hostname)throw Error();
+    }catch{errors.push('Add an independent supporting record from a second domain.')}
+  }
   const primary=c.primary||'';
   let authority=false;
   if(primary){
@@ -40,7 +53,7 @@ export function assess(c) {
     } catch {errors.push('Use the full HTTPS link to an original record.')}
   }
   const cue=text.match(sensitive)?.[0];
-  const tier=c.tier==='C'||cue||c.privatePerson?'C':'B';
+  const tier=c.context||c.tier==='C'||cue||c.privatePerson?'C':'B';
   if(cue) tips.push('Sensitive wording · '+cue);
   if(tier==='C' && !primary)errors.push('Add the primary record for this sensitive story.');
   if(denied.test(text))errors.push('Check the dispute or later correction with the desk.');

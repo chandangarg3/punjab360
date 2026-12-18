@@ -4,7 +4,7 @@ import {sql,check,Denied,hash,throttle,audit} from './common.mjs';
 import {status} from './status.mjs';
 import {review} from './review.mjs';
 
-const assets=new Set(['/','/style.css','/app.mjs','/rules.mjs','/review.mjs','/manifest.webmanifest','/sw.js',
+const assets=new Set(['/','/style.css','/app.mjs','/rules.mjs','/review.mjs','/stories.mjs','/manifest.webmanifest','/sw.js',
   '/brand/mark.svg','/brand/apple-touch-icon.png','/brand/manrope.woff2',
   '/brand/sourceserif4.woff2','/brand/notosansgurmukhi.woff2']);
 const headers={
@@ -60,7 +60,7 @@ async function api(req,path,env,id,fetcher) {
   if(path==='/api/start') return json(await begin(req,env,id));
   if(path==='/api/options') return json(await options(env,id,body));
   if(path==='/api/finish') return json(await finish(env,id,body));
-  const editorial=['/api/queue','/api/card','/api/confirm','/api/decision'].includes(path);
+  const editorial=['/api/queue','/api/card','/api/confirm','/api/decision','/api/leads','/api/published','/api/prepare','/api/submit'].includes(path);
   check(editorial||['/api/home','/api/log','/api/logout'].includes(path),404);
   const cookie=await signed(req,env,id,raw,body,path);
   if(editorial)return json(await review(req,path,body,env,id,fetcher));

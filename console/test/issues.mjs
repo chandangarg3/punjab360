@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {now,random} from '../src/common.mjs';
 const path=existsSync('../desk/test_console.py')?'../desk/test_console.py':'../deployment/cloud/test_console.py';
-const python=(mode,input)=>execFileSync(process.env.PYTHON||'python',['-X','utf8','-B',path,mode],
+const python=(mode,input,editorial=false)=>execFileSync(process.env.PYTHON||'python',['-X','utf8','-B',editorial?path.replace('test_console','test_editorial'):path,mode],
     {encoding:'utf8',input,stdio:['pipe','pipe','pipe']});
 export function fictionalIssues(env) {
   const owner={id:98130776};
@@ -14,10 +14,22 @@ export function fictionalIssues(env) {
   const sensitive={...template,number:9,body:template.body.replace('Tier B','Tier C').replace('Punjab presents its state budget','Fictional court report')};
   const held={...template,number:10,body:template.body.replace('Punjab presents its state budget','Fictional review item')};
   const control={number:8,state:'open',user:owner,title:'[Console device]',body:'Register this device'};
-  const issues=[template,control,sensitive,held];
+  env.REQUEST_ISSUE='12';
+  const requests={number:12,state:'open',user:owner,title:'[Console requests]',body:'Ready'};
+  const sample={id:'fictional',hash:'1'.repeat(64),topic:'economy',date:'2026-01-01'};
+  const snapshot={number:13,state:'open',user:template.user,title:'[Console snapshot]',body:JSON.stringify({
+    at:now(),pages:1,page:1,pause:false,polls:[],exit_windows:[],events:[],
+    leads:[{...sample,title:'Fictional record <script>test</script>',tier:'C',name:'Fictional paper',url:'https://example.org/sample'}],
+    published:[{...sample,title:['Fictional report','ਕਾਲਪਨਿਕ ਖ਼ਬਰ'],last:now(),status:'checked'}]})};
+  const issues=[template,control,sensitive,held,requests,snapshot];
   const previous=new Map();
   let writes=0,drop=false;
   return {issues,control,get writes(){return writes},dropNext(){drop=true},
+    correction(){
+      const story=JSON.parse(python('fixture',undefined,true)).cards[1];
+      issues.unshift(story);
+      return story;
+    },
     async route(url,request) {
       if(!request || request.headers.get('Authorization')!=='Bearer '+env.GH_ISSUES)return new Response(null,{status:403});
       const path=new URL(url).pathname.slice(('/repos/'+env.GH_REPOSITORY).length);
@@ -37,7 +49,7 @@ export function fictionalIssues(env) {
     verify(issue=template){
       try{
         const answer=python('verify',JSON.stringify({issue,control,previous:previous.get(issue.number),time:now(),
-          publicKey:publicKey.export({type:'spki',format:'der'}).toString('base64url')}));
+          publicKey:publicKey.export({type:'spki',format:'der'}).toString('base64url')}),issue.number>=21);
         if(!answer.includes('PASS fictional'))throw Error();
         console.log(answer.trim());
       }catch(e){

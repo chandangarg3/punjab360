@@ -25,12 +25,17 @@ jobs:
       github.ref == 'refs/heads/approved-preview' &&
       (github.event_name != 'issues' ||
        (github.event.sender.id == github.event.repository.owner.id &&
-        github.event.issue.state == 'open' && github.event.issue.user.login == 'github-actions[bot]' &&
-        startsWith(github.event.issue.title, '[Review] ') && github.event.changes.body &&
-        (contains(github.event.issue.body, '- [x]') || contains(github.event.issue.body, '<!-- tpi-approve:'))))
+        github.event.issue.state == 'open' && github.event.changes.body &&
+        ((github.event.issue.user.login == 'github-actions[bot]' &&
+          startsWith(github.event.issue.title, '[Review] ') &&
+          (contains(github.event.issue.body, '- [x]') || contains(github.event.issue.body, '<!-- tpi-approve:'))) ||
+         (github.event.issue.user.id == github.event.repository.owner.id &&
+          github.event.issue.title == '[Console requests]' &&
+          startsWith(github.event.issue.body, '<!-- tpi-request:')))))
     env:
       CONSOLE_PUBLIC_KEY: ${{ vars.CONSOLE_PUBLIC_KEY }}
       CONSOLE_DEVICE_ISSUE: ${{ vars.CONSOLE_DEVICE_ISSUE }}
+      CONSOLE_REQUEST_ISSUE: ${{ vars.CONSOLE_REQUEST_ISSUE }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -93,3 +98,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REVIEW_TOKEN: ${{ github.token }}
+      - name: Update private Chief Editor index
+        if: steps.timer.outputs.skip != 'true' && env.CONSOLE_DEVICE_ISSUE != '' && env.CONSOLE_REQUEST_ISSUE != ''
+        env:
+          REVIEW_TOKEN: ${{ github.token }}
+        run: python3 -B desk/desk.py snapshot

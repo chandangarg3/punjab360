@@ -22,7 +22,7 @@ export async function runtime() {
   const mf=new Miniflare(config);
   try {
     const db=await mf.getD1Database('DB');
-    const sql=['0001_console','0002_review'].map(f=>readFileSync('migrations/'+f+'.sql','utf8')).join('\n')
+    const sql=['0001_console','0002_review','0002a_requests'].map(f=>readFileSync('migrations/'+f+'.sql','utf8')).join('\n')
       .replace(/^--.*$/gm,'').replace(/\s+/g,' ').trim().split(/; (?=CREATE |INSERT INTO timeline.* FROM activity ORDER BY seq)/);
     for (const statement of sql) {
       try { await db.prepare(statement).run() }

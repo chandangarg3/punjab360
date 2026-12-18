@@ -29,6 +29,8 @@ Approve the exact bilingual preview with the enrolled device. Tier C also requir
 
 ## Private configuration for a later approved setup
 
+C3 adds a private Leads and Published index. The desk creates paged bot issues after successful runs. It sends short leads, publication references and check status. The console signs requests against the selected revision with a fresh device verification. New stories and replacements enter Tier C review. A correction requires an explanation in each language. Pull back suppresses the story while the replacement is reviewed. Remove suppresses future imports under the same identifier. A request remains pending until the desk processes it. Check actual public display separately. Apply `0002a_requests.sql` after the review migration. Keep reader-facing changes behind the presentation review.
+
 Only the Chief Editor sets the Access allowlist and Worker secrets. Never paste values in chat, source, PRs or logs.
 
 | Setting | Destination |
@@ -43,6 +45,7 @@ Only the Chief Editor sets the Access allowlist and Worker secrets. Never paste 
 | `CONSOLE_SIGNING_KEY` | Worker secret containing an Ed25519 private key in PKCS8 DER format |
 | `CONSOLE_PUBLIC_KEY` | Matching public SPKI DER verification key in Actions variables and the public site's build environment. The signing key stays in the private Worker |
 | `DEVICE_ISSUE`, `CONSOLE_DEVICE_ISSUE` | Pin the same owner-created private issue number in the Worker and Actions respectively. The initial title must be `[Console device]` with body `Register this device`. The first verified approval binds the device generation |
+| `REQUEST_ISSUE`, `CONSOLE_REQUEST_ISSUE` | Another owner-created private issue titled `[Console requests]` with initial body `Ready`. Pin the same number in the Worker and Actions respectively |
 
 To revoke queued approvals, close the device issue first, then revoke the session, device and Access. Use a new issue number for recovery. Preserve verification of historical receipts when planning a key rotation. Do not configure a signing key or enable the handoff before the safety and console reviews.
 

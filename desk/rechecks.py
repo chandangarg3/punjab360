@@ -172,7 +172,7 @@ def check(state, rows, incoming, now, disputed, get=probe):
                             **{f:card_version[f] for f in ("rates","prior","period","amounts") if f in card_version}})
                     entry["replacement"]=value
                     hold(state,key,now,"Source removed or changed")
-                elif target(url)=="title":
+                else:
                     entry["last"]=now.isoformat()
                 entry.setdefault("hash",value)
     return set(state["held"])
