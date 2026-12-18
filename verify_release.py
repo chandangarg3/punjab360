@@ -64,6 +64,10 @@ def verify(root):
         actual[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         if path.suffix==".html":
             html = path.read_text(encoding="utf8")
+            if name in {"en/about.html","pa/about.html","en/sources-corrections.html","pa/sources-corrections.html"}:
+                role = "ਮੁੱਖ ਸੰਪਾਦਕ" if name.startswith("pa/") else "Chief Editor"
+                if role not in html or re.search(r"mailto:|linkedin\.com/in/", html, re.I):
+                    raise ValueError("Private editorial identity or missing editorial role")
             if INTERNAL_COPY.search(html):
                 raise ValueError(f"Internal publication language on {name}")
             noindex = bool(re.search(r'<meta\b[^>]*\bcontent="[^"]*\bnoindex\b', html, re.I))
