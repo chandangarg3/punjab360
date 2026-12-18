@@ -1,4 +1,4 @@
-"""Publish checked public records, narrowly corroborated facts and reviewed copy."""
+"""Only validated official records can enter automatic publication."""
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from hashlib import sha256
@@ -15,8 +15,8 @@ from notices import NoticeLinks, PDF
 from sources import ABP, ABP_STATE, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fetch
 from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
 import prices
+import proceedings
 import corroborate
-import mobile_review
 
 
 TOPICS = {
@@ -101,11 +101,17 @@ def notice_card(title, day, url):
                 sources=[dict(name=ASSEMBLY, url=url), dict(name="NeVA", url=SOURCES[ASSEMBLY])])
 
 
-def assembly(raw, today, review, get):
+def assembly(raw, today, review, get, disputed=None):
     listing = NoticeLinks()
     listing.feed(raw.decode("utf8"))
     if not listing.links:
         raise ValueError("No dated Assembly records")
+    def flag(url, changed):
+        if changed and disputed is not None:
+            disputed.add(url)
+        review.append(review_entry(ASSEMBLY, "politics", today.isoformat(), "Check revised Assembly record", url))
+
+    yield from proceedings.checked(listing.links, today, get, flag)
     cards = {}
     for url, title, day in listing.links[:40]:
         if not recent(day, today) or not PDF.fullmatch(url):
@@ -195,7 +201,7 @@ def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
         try:
             payload = raw[source]
             if source == ASSEMBLY:
-                candidates.extend(list(assembly(payload, today, review, get)))
+                candidates.extend(list(assembly(payload, today, review, get, disputed)))
             elif source == RBI:
                 candidates.extend(list(auctions(payload, today, review)))
             elif source == MOSPI:
@@ -217,8 +223,6 @@ def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
         except Exception:
             health.append(dict(name=prices.FOOD,ok=False))
             review.append(review_entry(MOSPI,"economy",today.isoformat(),"Check food price series",prices.PORTAL))
-    if all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
-        candidates.extend(corroborate.briefs(pool,RISK))
     if disputed is not None:
         disputed.update(row["url"] for row in pool if corroborate.contested(row,RISK))
     if evidence is not None:
@@ -289,7 +293,7 @@ def report(review, health, warnings, now):
              " · ".join(h["name"] + (" ✓" if h["ok"] else " unavailable") for h in health),
              *warnings, "### Editorial review",
              "Open the original records. A possible match is a lead. Check independence, dates, geography and conflicting figures. Verify sensitive claims separately before release.",
-             "To publish reviewed copy, choose **Run workflow** on the production branch. Enter the record ID(s) and original English and Punjabi copy. Leaving the fields empty runs a check only.",
+             "Media stays private pending authenticated review. The publication workflow accepts official records only.",
              "|Published|Topic|Evidence|ID|Review|Possible match|","|---|---|---|---|---|---|"]
     start = len(lines) - 2
     by_id = {r["ref"]:r for r in review}
@@ -323,14 +327,8 @@ def report(review, health, warnings, now):
 
 
 def approval(review, env):
-    refs = env.get("RECORD_IDS", "").split()
-    if not refs:
-        return
-    if (env.get("GITHUB_EVENT_NAME") != "workflow_dispatch" or env.get("GITHUB_ACTOR") != "chandangarg3"
-            or env.get("GITHUB_TRIGGERING_ACTOR") != "chandangarg3" or env.get("VERIFIED") != "true"
-            or env.get("GITHUB_RUN_ATTEMPT") != "1"):
-        raise ValueError("Owner approval and a fresh verification are required")
-    return validate_copy(review,refs,env)
+    if env.get("RECORD_IDS"):
+        raise ValueError("Manual publication is disabled")
 
 
 def validate_copy(review, refs, env):
@@ -372,25 +370,25 @@ def merge(previous, cards, today, disputed=()):
             warnings.append("Paused after a source changed · "+key)
     for card in cards:
         old = known.get(card["id"])
-        if card.get("verification"):
-            urls = {s["url"] for s in card["sources"]}
-            if urls.intersection(disputed) or any(k!=card["id"] and any(s["url"] in urls for s in prior["sources"])
-                                                  for k,prior in known.items()):
-                continue
+        if card.get("kind") != "official" or card.get("verification"):
+            continue
         entry = dict(card, desk=True)
         if old and old != entry:
             if old.get("phase") == "agenda" and entry.get("phase") == "close":
                 pass
             elif old.get("phase") == "close" and entry.get("phase") == "agenda":
                 continue
-            elif entry["kind"] != "approved" or entry.get("verification"):
+            else:
                 warnings.append("Changed evidence held for review · " + card["id"])
                 continue
         known[card["id"]] = entry
     return sorted(known.values(), key=lambda r:r["date"], reverse=True), warnings
 
 
-def run(root, now):
+def run(root, now, *, editorial_holds=()):
+    if os.getenv("GITHUB_EVENT_NAME") in ("issues","issue_comment"):
+        return
+    approval([], os.environ)
     file = root/"dist"/FEED
     manifest = root/"release.json"
     inventory = json.loads(manifest.read_bytes())
@@ -401,45 +399,22 @@ def run(root, now):
     disputed, evidence = set(), []
     cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(),
                                  known=known, disputed=disputed, evidence=evidence)
-    approved = approval(review, os.environ)
-    if os.getenv("REVIEW_TOKEN"):
-        inbox = mobile_review.Inbox()
-        recent_issues=[]
-        try:
-            recent_issues=inbox.recent()
-            # A pending, held or rejected draft cannot later slip into the automated lane.
-            blocked={s["url"] for c in cards if c.get("verification") for s in c["sources"]
-                     if any(i["user"]["login"]==mobile_review.BOT and
-                            mobile_review.MARKER.search(i.get("body") or "") and s["url"] in i["body"]
-                            for i in recent_issues)}
-            cards=[c for c in cards if not c.get("verification") or not any(s["url"] in blocked for s in c["sources"])]
-        except Exception as exc:
-            cards=[c for c in cards if not c.get("verification")]
-            recent_issues=None
-            print("::warning::Unable to verify previous decisions",type(exc).__name__,getattr(exc,"code",""))
-        seen = {s["url"] for c in prev["items"]+cards for s in c["sources"]}
-        proposals = mobile_review.proposals(review,evidence,seen,now.date())
-        if os.getenv("GITHUB_EVENT_NAME") in ("issues","issue_comment"):
-            approved = inbox.decide(proposals,review,validate_copy)
-            if not approved:
-                return
-        elif recent_issues is not None and not approved and all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
-            try:
-                inbox.invite(proposals,recent_issues)
-            except Exception as exc:
-                print("::warning::Private editorial inbox unavailable",type(exc).__name__,getattr(exc,"code",""))
-    if approved:
-        cards.insert(0, approved)
-    items, warnings = merge(prev["items"], cards, now.date(), disputed)
+    # Carry forward editorial holds even when the same source is rediscovered.
+    held = set(prev.get("withdrawn", [])) | set(editorial_holds)
+    held.update(r["id"] for r in prev["items"] if r.get("related")=="assembly" and any(
+        link["url"].partition("#")[0] in disputed for link in r["sources"]))
+    held.update(r["id"] for r in prev["items"] if r.get("verification"))
+    items, warnings = merge([r for r in prev["items"] if r["id"] not in held],
+                            [r for r in cards if r["id"] not in held], now.date(), disputed)
     seen = {s["url"] for card in items for s in card["sources"]}
     review = [r for r in review if r["url"] not in seen]
     report(review, health, warnings, now)
     print("RESULT", len(cards), "qualified records,", len(review), "private review leads,", len(warnings), "held changes")
-    if not any(h["ok"] for h in health if h["name"] in (ASSEMBLY,RBI,MOSPI)) and not approved:
+    if not any(h["ok"] for h in health if h["name"] in (ASSEMBLY,RBI,MOSPI)):
         raise RuntimeError("Official sources unavailable. Preserving last edition.")
     last = datetime.fromisoformat(prev["checked_at"]).astimezone(IST)
-    if items != prev["items"] or (now-last) >= timedelta(hours=12):
-        data = dict(cloud=True, checked_at=now.isoformat(timespec="seconds"), sources=health, items=items)
+    if items != prev["items"] or held != set(prev.get("withdrawn",[])) or (now-last) >= timedelta(hours=12):
+        data = dict(cloud=True, checked_at=now.isoformat(timespec="seconds"), sources=health, items=items, withdrawn=sorted(held))
         payload = "window.punjabNews = " + json.dumps(data, ensure_ascii=True, separators=(",",":")).replace("<","\\u003c") + ";\n"
         file.write_bytes(payload.encode("ascii"))
         inventory["files"][FEED] = sha256(file.read_bytes()).hexdigest()

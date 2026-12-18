@@ -169,7 +169,7 @@ class Mobile(unittest.TestCase):
         self.assertFalse(m.proposals(self.review,self.pool,{self.pool[1]["url"]},self.today))
         self.assertFalse(m.proposals(self.review,self.pool,set(),date(2026,4,12)))
 
-    def test_draft_to_public_bulletin(self):
+    def test_issue_never_publishes(self):
         self.reply()
         self.inbox()
         root=Path(self.file.name)
@@ -185,6 +185,6 @@ class Mobile(unittest.TestCase):
                 desk,"scan",scan),patch.object(desk,"collect",return_value={}),patch.object(m,"Inbox",return_value=inbox):
             desk.run(root,desk.datetime(2026,4,10,11,tzinfo=desk.IST))
         data=json.loads(page.read_text().split(" = ")[1].strip()[:-1])
-        self.assertEqual(len(data["items"]),1)
+        self.assertEqual(data["items"],[])
         self.assertNotIn("Review",page.read_text())
         self.assertEqual(json.loads((root/"release.json").read_bytes())["files"][desk.FEED],desk.sha256(page.read_bytes()).hexdigest())
