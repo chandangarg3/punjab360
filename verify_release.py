@@ -126,4 +126,8 @@ def verify(root):
 
 if __name__=="__main__":
     verify(ROOT)
+    if (ROOT/"desk"/"desk.py").is_file():
+        import subprocess
+        import sys
+        subprocess.run([sys.executable, "-B", str(ROOT/"desk"/"desk.py"), "guard"],check=True)
     print("Verified static release inventory, local links and anchors")

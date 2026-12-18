@@ -1,0 +1,317 @@
+{
+  "balance": {
+    "2026-11": {
+      "party": {
+        "Unassigned": 2
+      },
+      "region": {
+        "Doaba": 0,
+        "Majha": 0,
+        "Malwa": 0,
+        "Puadh": 1,
+        "Statewide": 1,
+        "Unassigned": 0
+      }
+    },
+    "2026-12": {
+      "party": {
+        "AAP": 1,
+        "Congress": 2,
+        "Unassigned": 13
+      },
+      "region": {
+        "Doaba": 0,
+        "Majha": 1,
+        "Malwa": 2,
+        "Puadh": 2,
+        "Statewide": 11,
+        "Unassigned": 0
+      }
+    }
+  },
+  "classification": {
+    "09fde6273a402b4d0879963f9f0a0a1df781de14b32eb3fbc5c425c40d313e40": {
+      "party": [],
+      "region": [
+        "Malwa"
+      ]
+    },
+    "5b99806192f8a2e03005271ca9ddc86920ae32d463ace2ca4813e16f0475be23": {
+      "party": [],
+      "region": [
+        "Majha"
+      ]
+    },
+    "5d91141d04a0ff57e486bef9cade2a23aeb799933d0b51aa07733c6b05a5b2fe": {
+      "party": [],
+      "region": [
+        "Puadh"
+      ]
+    },
+    "91564cc5b38ce5bfec77f550b8d09a5b7d561a4aca3da84ffa5bd571d6ae6b22": {
+      "party": [],
+      "region": [
+        "Malwa"
+      ]
+    },
+    "amarinder-congress-2026": {
+      "party": [
+        "Congress"
+      ],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "bulletin-2026-12-16": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "c6895c380a88b5cc5b2f62e036f1738dda1b30920a41fc407e8b9a416998c17b": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "editor-ecec23df0e9bcc277275": {
+      "party": [
+        "Congress"
+      ],
+      "region": [
+        "Puadh"
+      ]
+    },
+    "farm-fires-2026": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "farm-trade-2026-12-15": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "pb-food-2026-11": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "punjab-civic-repolls-2026": {
+      "party": [
+        "AAP"
+      ],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "punjab-flood-housing-2026-12-14": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "punjab-prices-2026-11": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "roll-claims-deadline": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "rupnagar-screening-2026-12-11": {
+      "party": [],
+      "region": [
+        "Puadh"
+      ]
+    },
+    "sgs-2026-12-15": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "sitting-2026-12-16": {
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    }
+  },
+  "held": {
+    "bulletin-2026-12-16": {
+      "at": "2026-12-19T01:07:50.939528+05:30",
+      "notified": false,
+      "reason": "Missing or changed approval"
+    },
+    "paired-4f7f3958e7ab7de596c5": {
+      "notified": false,
+      "reason": "Prior automatic pair requires review"
+    }
+  },
+  "legacy": {
+    "amarinder-congress-2026": "a9a8708717c16dbbc3785c7a8b79dec19db61a43e20bd0581912fbb76b25ff68",
+    "editor-ecec23df0e9bcc277275": "8d42a6f652a6fbea78f6dea961c2af044a72846b3a107f386268944ece9bbea0",
+    "punjab-civic-repolls-2026": "600919cecbd3f04d03c1b9107be9626c2190c45d9639d1c5d6fc11df86ab9c84"
+  },
+  "published": {
+    "09fde6273a402b4d0879963f9f0a0a1df781de14b32eb3fbc5c425c40d313e40": {
+      "hash": "59db2fd456435924b76f1183a82f2055496240131e27dd3d45e812ff03fd5d16",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Malwa"
+      ]
+    },
+    "5b99806192f8a2e03005271ca9ddc86920ae32d463ace2ca4813e16f0475be23": {
+      "hash": "cbbaae78529468d6d784ab82f55810a3a7ec91923f1ca315a14e856f27784fdc",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Majha"
+      ]
+    },
+    "5d91141d04a0ff57e486bef9cade2a23aeb799933d0b51aa07733c6b05a5b2fe": {
+      "hash": "aa2d68185a40eb43a9d4eea06a3789b6530443912b904b29882ae4f0278a4f34",
+      "month": "2026-11",
+      "party": [],
+      "region": [
+        "Puadh"
+      ]
+    },
+    "91564cc5b38ce5bfec77f550b8d09a5b7d561a4aca3da84ffa5bd571d6ae6b22": {
+      "hash": "e46b01f686b3b3beeee3989c645647f4cb3bc4de09064763d7298a74d32bcfb4",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Malwa"
+      ]
+    },
+    "amarinder-congress-2026": {
+      "hash": "a9a8708717c16dbbc3785c7a8b79dec19db61a43e20bd0581912fbb76b25ff68",
+      "month": "2026-12",
+      "party": [
+        "Congress"
+      ],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "bulletin-2026-12-16": {
+      "hash": "90df3f57de38f0b4beaa3a96b5af477431661f0cc93a37f93592f00300777050",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "c6895c380a88b5cc5b2f62e036f1738dda1b30920a41fc407e8b9a416998c17b": {
+      "hash": "f6d135b38eadc7a10d711dd09350d66428fa13d80368e56acdef5edb94382fa4",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "editor-ecec23df0e9bcc277275": {
+      "at": "2026-12-17T17:31:05+05:30",
+      "hash": "8d42a6f652a6fbea78f6dea961c2af044a72846b3a107f386268944ece9bbea0",
+      "month": "2026-12",
+      "party": [
+        "Congress"
+      ],
+      "region": [
+        "Puadh"
+      ]
+    },
+    "farm-fires-2026": {
+      "hash": "b326a70ae91e55d62cb8bdd0f2dc680ed50ff2bfde030acccaebdaf611bf04f7",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "farm-trade-2026-12-15": {
+      "hash": "97c13bfd5966bf7a3ec3081fd51328eaeee624f1ce712bbef530ae87d25726b9",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "pb-food-2026-11": {
+      "hash": "29a2c2d7e13a1a8a8cd5491107eef03e476e703dfd21dc60d864fde5f65b58e8",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "punjab-civic-repolls-2026": {
+      "hash": "600919cecbd3f04d03c1b9107be9626c2190c45d9639d1c5d6fc11df86ab9c84",
+      "month": "2026-12",
+      "party": [
+        "AAP"
+      ],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "punjab-flood-housing-2026-12-14": {
+      "hash": "6bcb8712dbb8a45d91cb2f5fb678d4379b468abadc22e484597fa33a63e92b8a",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "punjab-prices-2026-11": {
+      "hash": "34ff4c40784548769a650a0e6f43b50aea8eb7fcab9eac3f3b2f2555bdfb841b",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "roll-claims-deadline": {
+      "hash": "65741228a6e4c8b5aa47ed346a456db6995ba051b14fdfc82f554e2adf2497cd",
+      "month": "2026-11",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "rupnagar-screening-2026-12-11": {
+      "hash": "5ff0e378e10aae522ac7d5d44843c9b2c7794b4372954f743efbb6df951b0f68",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Puadh"
+      ]
+    },
+    "sgs-2026-12-15": {
+      "hash": "6b99988911ed956aecdd7bccf115bed7bf7bc87340a5dc47a97d4fc742e2bbbc",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    },
+    "sitting-2026-12-16": {
+      "hash": "2225a86c84002d1b8fa3e0d50d4ffa40dffd24d7cd8ae16c6716f1473110645d",
+      "month": "2026-12",
+      "party": [],
+      "region": [
+        "Statewide"
+      ]
+    }
+  }
+}

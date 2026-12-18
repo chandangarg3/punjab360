@@ -5,7 +5,7 @@ from contextlib import redirect_stdout
 import tempfile
 import unittest
 from pathlib import Path
-from datetime import date
+from datetime import date, datetime
 from unittest.mock import patch
 import desk
 import mobile_review as m
@@ -29,11 +29,11 @@ class Mobile(unittest.TestCase):
         self.file=tempfile.TemporaryDirectory()
         self.addCleanup(self.file.cleanup)
         self.env=dict(GITHUB_EVENT_PATH=str(Path(self.file.name)/"event.json"),
-                      GITHUB_REF="refs/heads/approved-preview",GITHUB_EVENT_NAME="issues",GITHUB_ACTOR=m.OWNER,
-                      GITHUB_TRIGGERING_ACTOR=m.OWNER,GITHUB_RUN_ATTEMPT="1")
-        self.issue=dict(number=1,body=self.body,user=dict(login=m.BOT,id=41898282),updated_at="now",
-                        title=m.PREFIX+"Test",state="open",assignees=[{"login":m.OWNER}])
-        self.event=dict(repository=dict(private=True,id=1483152942,owner=dict(id=m.OWNER_ID),full_name=m.REPO),
+                      GITHUB_REPOSITORY="fiction/fixture",GITHUB_REF="refs/heads/approved-preview",GITHUB_EVENT_NAME="issues",GITHUB_ACTOR="fiction-editor",
+                      GITHUB_TRIGGERING_ACTOR="fiction-editor",GITHUB_RUN_ATTEMPT="1")
+        self.issue=dict(number=1,body=self.body,user=dict(login=m.BOT,id=41898282),updated_at="now",created_at="2026-04-10T00:00:00+05:30",
+                        title=m.PREFIX+"Test",state="open",assignees=[{"login":"fiction-editor"}])
+        self.event=dict(repository=dict(private=True,id=1483152942,owner=dict(id=m.OWNER_ID,login="fiction-editor"),full_name="fiction/fixture"),
                         action="edited",sender=dict(id=m.OWNER_ID),issue=self.issue,changes={"body":{"from":self.body}})
         self.writes=[]
         self.people=[dict(id=m.OWNER_ID)]
@@ -62,11 +62,11 @@ class Mobile(unittest.TestCase):
         return self.inbox()
 
     def decide(self,inbox):
-        return inbox.decide(self.proposals,self.review,desk.validate_copy)
+        return inbox.decide(datetime(2026,4,10,12,tzinfo=desk.IST))
 
     def reply(self,body="APPROVE",**edits):
         self.env["GITHUB_EVENT_NAME"]="issue_comment"
-        c=dict(id=101,body=body,user=dict(id=m.OWNER_ID,login=m.OWNER,type="User"),
+        c=dict(id=101,body=body,user=dict(id=m.OWNER_ID,login="fiction-editor",type="User"),
                created_at="now",updated_at="now")
         c.update(edits)
         self.history=[c]
@@ -74,26 +74,14 @@ class Mobile(unittest.TestCase):
         self.event.pop("changes",None)
         return self.inbox()
 
-    def test_exact_reply_accepts_original_bilingual_copy_only(self):
-        for legacy in (True,False):
-            self.issue["body"]=m.form(self.proposal,legacy=legacy).replace("\n","\r\n")
-            card=self.decide(self.reply("Approve\n"))
-            self.assertEqual(card["title"],self.proposal["titles"])
-            self.assertEqual(card["summary"],self.proposal["briefs"])
-            self.assertNotIn("APPROVE",json.dumps(card))
-        self.issue["body"]=self.body.replace(self.proposal["titles"][0],"Changed")
-        self.assertIsNone(self.decide(self.reply()))
-        self.issue["body"]=self.body.replace("- [ ] Hold","- [x] Hold")
-        self.assertIsNone(self.decide(self.reply()))
+    def test_no_reply_or_checkbox_publication(self):
+        self.assertNotIn("Reply by email",self.body)
+        self.assertNotIn(m.APPROVE,self.body)
+        for value in ("APPROVE","REJECT"):
+            inbox=self.reply(value)
+            self.assertIsNone(inbox.current())
+            self.assertIsNone(self.decide(inbox))
         self.assertFalse(self.writes)
-
-    def test_reject_by_email_or_decline_expired_approval(self):
-        self.assertIsNone(self.decide(self.reply("Reject")))
-        self.assertIn("Rejected",self.writes[-1][1]["title"])
-        self.assertNotIn(m.EMAIL,self.writes[-1][1]["body"])
-        self.proposals.clear()
-        self.assertIsNone(self.decide(self.reply()))
-        self.assertIn("expired",self.writes[-1][1]["title"])
 
     def test_unsafe_and_ambiguous_replies_are_inert(self):
         for msg in ("", "I approve","APPROVE\nREJECT","> APPROVE","APPROVE?","REJECT later",
@@ -115,17 +103,10 @@ class Mobile(unittest.TestCase):
         self.assertIsNone(self.decide(inbox))
         self.assertFalse(self.writes)
 
-    def test_owner_can_edit_and_approve(self):
-        self.body=self.body.replace("Punjab presents its state budget","Edited headline")
-        inbox=self.choose(m.APPROVE)
-        card=self.decide(inbox)
-        self.assertEqual(card["title"][0],"Edited headline")
-        self.assertEqual(len(card["sources"]),2)
-        self.assertNotIn("tpi-review",json.dumps(card))
-        self.assertNotIn("author",json.dumps(card))
+    def test_old_approval_checkbox_is_inert(self):
+        self.body+="\n- [ ] "+m.APPROVE
+        self.assertIsNone(self.decide(self.choose(m.APPROVE)))
         self.assertFalse(self.writes)
-        self.event["changes"]["body"]["from"]=self.issue["body"]
-        self.assertIsNone(self.decide(self.inbox()))
 
     def test_no_replay_foreign_actor_or_late_edit(self):
         for field in ("GITHUB_ACTOR","GITHUB_TRIGGERING_ACTOR","GITHUB_RUN_ATTEMPT","GITHUB_EVENT_NAME"):
@@ -142,9 +123,8 @@ class Mobile(unittest.TestCase):
     def test_reject_and_expiry_never_publish(self):
         self.assertIsNone(self.decide(self.choose(m.REJECT)))
         self.assertIn("Rejected",self.writes[-1][1]["title"])
-        self.proposals.clear()
-        self.assertIsNone(self.decide(self.choose(m.APPROVE)))
-        self.assertIn("expired",self.writes[-1][1]["title"])
+        self.inbox().expire([self.issue],datetime(2026,4,12,tzinfo=desk.IST))
+        self.assertIn("Expired",self.writes[-1][1]["title"])
 
     def test_bad_edits_and_conflicting_decisions(self):
         for bad in (self.body.replace("its state budget","30 crore"),self.body.replace("/test/a","/other"),
@@ -163,28 +143,24 @@ class Mobile(unittest.TestCase):
         self.people.pop()
         inbox.invite(self.proposals,[])
         self.assertEqual(len(self.writes),1)
-        self.assertEqual(self.writes[0][1]["assignees"],[m.OWNER])
+        self.assertEqual(self.writes[0][1]["assignees"],["fiction-editor"])
         self.assertNotIn("Test A",self.writes[0][1]["body"])
         self.assertFalse(m.proposals(self.review,self.pool[:1],set(),self.today))
         self.assertFalse(m.proposals(self.review,self.pool,{self.pool[1]["url"]},self.today))
         self.assertFalse(m.proposals(self.review,self.pool,set(),date(2026,4,12)))
 
-    def test_draft_to_public_bulletin(self):
-        self.reply()
-        self.inbox()
-        root=Path(self.file.name)
-        (root/"dist").mkdir()
-        page=root/"dist"/desk.FEED
-        page.write_bytes(b'window.punjabNews = {"items":[],"checked_at":"2026-04-10T10:00:00+05:30"};\n')
-        (root/"release.json").write_text(json.dumps(dict(files={desk.FEED:desk.sha256(page.read_bytes()).hexdigest()})))
-        def scan(*args,evidence,**kwargs):
-            evidence.extend(self.pool)
-            return [],self.review,[dict(name=desk.ASSEMBLY,ok=True)]
+    def test_untrusted_actor_cannot_reject(self):
+        self.event["sender"]["id"]=99
+        self.assertIsNone(self.decide(self.choose(m.REJECT)))
+        self.assertFalse(self.writes)
+
+    def test_private_alert_requires_restricted_repository(self):
+        self.env["GITHUB_EVENT_NAME"]="schedule"
         inbox=self.inbox()
-        with patch.dict(desk.os.environ,dict(self.env,REVIEW_TOKEN="synthetic"),clear=True), patch.object(
-                desk,"scan",scan),patch.object(desk,"collect",return_value={}),patch.object(m,"Inbox",return_value=inbox):
-            desk.run(root,desk.datetime(2026,4,10,11,tzinfo=desk.IST))
-        data=json.loads(page.read_text().split(" = ")[1].strip()[:-1])
-        self.assertEqual(len(data["items"]),1)
-        self.assertNotIn("Review",page.read_text())
-        self.assertEqual(json.loads((root/"release.json").read_bytes())["files"][desk.FEED],desk.sha256(page.read_bytes()).hexdigest())
+        self.people.append(dict(id=2))
+        self.assertFalse(inbox.notify(["fiction-1"]))
+        self.assertEqual(self.writes,[])
+        self.people.pop()
+        self.assertTrue(inbox.notify(["fiction-1"]))
+        self.assertEqual(self.writes[-1][1]["assignees"],["fiction-editor"])
+        self.assertNotIn("https",self.writes[-1][1]["body"])

@@ -1,4 +1,4 @@
-// Synthetic adversarial fixtures, plus a read-only live comparison when requested.
+// Fictional offline records only.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {update,notices,reconcile,scan,prices,runAlarm} from "./records.mjs";
@@ -33,6 +33,13 @@ assert(!JSON.stringify(first).includes("Private"));
 const failed=update({items:[]},first,{health:[{ok:false}],cards:[]},now+1000);
 assert.equal(failed.checked_at,first.checked_at);
 assert.equal(failed.cycles,2);
+const outage=update({items:[],withdrawn:[agenda.id]},first,{health:[{ok:false}],cards:[]},now+1000);
+assert.deepEqual(outage.items,[]);
+assert.deepEqual(outage.withdrawn,[agenda.id]);
+assert.equal(outage.checked_at,first.checked_at);
+for(const edits of [{verification:"paired-reports"},{id:"media"},{category:"elections"}]){
+  assert.deepEqual(update({items:[]},null,{health,cards:[{...agenda,...edits}]},now).items,[]);
+}
 assert.deepEqual(update({items:[close]},failed,{health,cards:[agenda]},now+2000).items,[]);
 const row=cs=>"<tr>"+cs.map(c=>"<td>"+c+"</td>").join("")+"</tr>";
 const short=row(["No","State","Amount to be raised (₹ Crore)","Amount Accepted (₹ Crore)","x","y"])+row([1,"Punjab",100,90,0,0]);
@@ -40,15 +47,9 @@ const full="April 10, 2026 (₹ Crore)<table>"+row(["","PUNJAB SGS 2040"])+row([
 assert.deepEqual(reconcile(short,full,day),[100,90]);
 for(const s of [full.replace("90","91"),full.replace("Crore","Lakh"),full.replace("April","May")])assert.throws(()=>reconcile(short,s,day));
 assert.throws(()=>prices('{"data":[]}',day));
-if(process.argv[2]){
-  const baseline=JSON.parse(fs.readFileSync(process.argv[2],"utf8").split(" = ")[1].trim().slice(0,-1));
-  const result=await scan(Date.now());
-  console.log(result.health);
-  assert(result.health.every(r=>r.ok));
-  for(const card of result.cards) {
-    const r=baseline.items.find(i=>i.id===card.id);
-    if(r) for(const field of ["rates","prior","amounts","phase","evidence"])assert.deepEqual(card[field],r[field]);
-    console.log("Verified",card.id);
-  }
-}
-console.log("PASS scheduled supplement checks");
+const changed=update({items:[agenda]},null,{health,cards:[{...agenda,evidence:"different"}]},now);
+assert.deepEqual(changed.withdrawn,[agenda.id]);
+assert.deepEqual(update({items:[]},changed,{health,cards:[agenda]},now).items,[]);
+assert.deepEqual(update({items:[],withdrawn:[agenda.id]},null,{health,cards:[agenda]},now).items,[]);
+assert.deepEqual(update({items:[]},null,{health,cards:[{...agenda,kind:"draft"}]},now).items,[]);
+console.log("PASS fictional scheduled supplement checks");

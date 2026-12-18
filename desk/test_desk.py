@@ -35,14 +35,8 @@ class Checks(unittest.TestCase):
         for hold in ("rumour","results","voter turnout","allegation","corruption","withdrawal","PTI","?"):
             self.assertFalse(list(corroborate.briefs([a,b,dict(a,title=a["title"]+" "+hold)],RISK)))
         self.assertFalse(list(corroborate.briefs([a],RISK)))
-        prev,_=merge([],cards,date(2026,4,10))
-        unchanged,warning=merge(prev,[dict(cards[0],title=["Changed","ਬਦਲਿਆ"])],date(2026,4,10))
-        self.assertEqual(prev,unchanged)
-        self.assertTrue(warning)
-        paused,warning=merge(prev,cards,date(2026,4,10),{a["url"]})
-        self.assertEqual(paused,[])
-        self.assertTrue(warning)
-        self.assertEqual(merge(prev,[dict(cards[0],id="next-day")],date(2026,4,11))[0],prev)
+        self.assertEqual(cards[0]["kind"],"draft")
+        self.assertEqual(merge([],cards,date(2026,4,10))[0],[])
 
     def test_synthetic_rally_and_cabinet(self):
         a,b=self.pair()
@@ -164,20 +158,7 @@ class Checks(unittest.TestCase):
         self.assertTrue(held)
         self.assertFalse(list(assembly(raw,date(2026,4,9),[],lambda *_: b"%PDF-1.4 %%EOF")))
 
-    def test_only_verified_owner_can_approve_current_evidence(self):
-        leads = [review_entry(pub,"politics","2026-04-10","Synthetic",f"https://example.org/{i}")
-                 for i,pub in enumerate((TRIBUNE,ABP))]
-        env = dict(RECORD_IDS=" ".join(r["ref"] for r in leads), GITHUB_ACTOR="chandangarg3",
-                   GITHUB_TRIGGERING_ACTOR="chandangarg3", GITHUB_RUN_ATTEMPT="1", VERIFIED="true",
-                   GITHUB_EVENT_NAME="workflow_dispatch", TITLE_EN="Sample", TITLE_PA="ਨਮੂਨਾ",
-                   TEXT_EN="Sample", TEXT_PA="ਨਮੂਨਾ", DESK_TOPIC="politics")
-        self.assertEqual(approval(leads,env)["kind"],"approved")
-        for override in [dict(VERIFIED="false"),dict(GITHUB_ACTOR="other"),dict(RECORD_IDS=leads[0]["ref"]),
-                         dict(TEXT_PA="English"),dict(RECORD_IDS="expired"),dict(DESK_TOPIC="weather"),
-                         dict(TEXT_PA="੫ ਸੀਟਾਂ",TEXT_EN="6 seats")]:
-            with self.assertRaises(ValueError):
-                approval(leads,dict(env,**override))
-
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_dispatch_never_approves(self):
+        self.assertIsNone(approval([],{}))
+        with self.assertRaises(ValueError):
+            approval([],dict(RECORD_IDS="sample",VERIFIED="true",GITHUB_EVENT_NAME="workflow_dispatch"))
