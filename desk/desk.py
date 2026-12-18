@@ -17,6 +17,13 @@ from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
 import prices
 import corroborate
 import mobile_review
+import safety
+import rechecks
+import withdraw
+import photos
+import console_review
+import editorial
+import sys
 
 
 TOPICS = {
@@ -72,7 +79,7 @@ def media(raw, publisher, today, pool=None):
         if pool is not None and publisher in (TRIBUNE,ABP):
             pool.append(dict(row,publisher=publisher))
         topic = next((key for key, pattern in TOPICS.items() if re.search(pattern, title, re.I)), None)
-        if topic:
+        if topic and not safety.premature(title+" "+row.get("description","")):
             yield review_entry(publisher, topic, row["date"], title, row["url"])
 
 
@@ -189,9 +196,11 @@ def auctions(raw, today, review):
                 review.append(review_entry(RBI, "economy", day, "Check auction records", url))
 
 
-def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
+def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None, only=None):
     review, candidates, health, pool = [], [], [], []
     for source in (*SOURCES,MOSPI):
+        if only is not None and source not in only:
+            continue
         try:
             payload = raw[source]
             if source == ASSEMBLY:
@@ -217,10 +226,10 @@ def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
         except Exception:
             health.append(dict(name=prices.FOOD,ok=False))
             review.append(review_entry(MOSPI,"economy",today.isoformat(),"Check food price series",prices.PORTAL))
-    if all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
-        candidates.extend(corroborate.briefs(pool,RISK))
+    # Paired reports are evidence for private proposals only.
     if disputed is not None:
-        disputed.update(row["url"] for row in pool if corroborate.contested(row,RISK))
+        disputed.update(row["url"] for row in pool if rechecks.ALERT.search(
+            corroborate.text(row)+" "+row.get("context","")))
     if evidence is not None:
         evidence.extend(pool)
     return candidates, list({r["url"]:r for r in review}.values()), health
@@ -243,6 +252,7 @@ def groups(entries):
         return ({term for term, pattern in aliases.items() if re.search(pattern, title)}
                 | (set(re.findall(r"[a-z]{5,}", title)) - {"punjab", "minister", "after", "about", "under", "state", "punjabi"}))
     tagged = {r["ref"]:terms(r) for r in entries}
+    names = {r["ref"]:safety.name_cues(r["title"]) for r in entries}
     for row in entries:
         matches = []
         for other in entries:
@@ -250,7 +260,8 @@ def groups(entries):
                 continue
             if abs((date.fromisoformat(row["date"])-date.fromisoformat(other["date"])).days) > 1:
                 continue
-            if len(tagged[row["ref"]] & tagged[other["ref"]]) >= 2:
+            if (names[row["ref"]] & names[other["ref"]] or
+                    len(tagged[row["ref"]] & tagged[other["ref"]]) >= 2):
                 matches.append(other["ref"])
         yield row, matches
 
@@ -272,6 +283,8 @@ def measures(title):
 
 
 def compare(a,b):
+    if safety.name_cues(a["title"]) & safety.name_cues(b["title"]):
+        return "Possible name variant · Chief Editor to check identity"
     left,right = measures(a["title"]),measures(b["title"])
     units = sorted(left.keys() & right.keys())
     if not units:
@@ -289,7 +302,7 @@ def report(review, health, warnings, now):
              " · ".join(h["name"] + (" ✓" if h["ok"] else " unavailable") for h in health),
              *warnings, "### Editorial review",
              "Open the original records. A possible match is a lead. Check independence, dates, geography and conflicting figures. Verify sensitive claims separately before release.",
-             "To publish reviewed copy, choose **Run workflow** on the production branch. Enter the record ID(s) and original English and Punjabi copy. Leaving the fields empty runs a check only.",
+             "Private review only. Dispatch scans sources and cannot approve copy.",
              "|Published|Topic|Evidence|ID|Review|Possible match|","|---|---|---|---|---|---|"]
     start = len(lines) - 2
     by_id = {r["ref"]:r for r in review}
@@ -323,14 +336,8 @@ def report(review, health, warnings, now):
 
 
 def approval(review, env):
-    refs = env.get("RECORD_IDS", "").split()
-    if not refs:
-        return
-    if (env.get("GITHUB_EVENT_NAME") != "workflow_dispatch" or env.get("GITHUB_ACTOR") != "chandangarg3"
-            or env.get("GITHUB_TRIGGERING_ACTOR") != "chandangarg3" or env.get("VERIFIED") != "true"
-            or env.get("GITHUB_RUN_ATTEMPT") != "1"):
-        raise ValueError("Owner approval and a fresh verification are required")
-    return validate_copy(review,refs,env)
+    if env.get("RECORD_IDS"):
+        raise ValueError("Manual publication is disabled")
 
 
 def validate_copy(review, refs, env):
@@ -371,19 +378,16 @@ def merge(previous, cards, today, disputed=()):
             del known[key]
             warnings.append("Paused after a source changed · "+key)
     for card in cards:
+        if card.get("kind") != "official" or card.get("verification"):
+            continue
         old = known.get(card["id"])
-        if card.get("verification"):
-            urls = {s["url"] for s in card["sources"]}
-            if urls.intersection(disputed) or any(k!=card["id"] and any(s["url"] in urls for s in prior["sources"])
-                                                  for k,prior in known.items()):
-                continue
         entry = dict(card, desk=True)
         if old and old != entry:
             if old.get("phase") == "agenda" and entry.get("phase") == "close":
                 pass
             elif old.get("phase") == "close" and entry.get("phase") == "agenda":
                 continue
-            elif entry["kind"] != "approved" or entry.get("verification"):
+            else:
                 warnings.append("Changed evidence held for review · " + card["id"])
                 continue
         known[card["id"]] = entry
@@ -391,6 +395,16 @@ def merge(previous, cards, today, disputed=()):
 
 
 def run(root, now):
+    if os.getenv("GITHUB_EVENT_NAME") in ("issues","issue_comment"):
+        if os.getenv("REVIEW_TOKEN"):
+            inbox=mobile_review.Inbox()
+            if inbox.event.get("issue",{}).get("title")==editorial.REQUEST:
+                editorial.request(root,now,inbox,sys.modules[__name__])
+            elif console_review.COMMAND in (inbox.event.get("issue",{}).get("body") or ""):
+                console_review.publish(root,now,inbox,sys.modules[__name__])
+            else:
+                inbox.decide(now)
+        return
     file = root/"dist"/FEED
     manifest = root/"release.json"
     inventory = json.loads(manifest.read_bytes())
@@ -401,52 +415,115 @@ def run(root, now):
     disputed, evidence = set(), []
     cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(),
                                  known=known, disputed=disputed, evidence=evidence)
-    approved = approval(review, os.environ)
+    approval(review, os.environ)
+    state_path = root/"desk-state.json"
+    state = json.loads(state_path.read_bytes())
+    controls = json.loads((Path(__file__).parent/"controls.json").read_bytes())
+    cards = [c for c in cards if safety.automatic(c,controls,now)]
+
+    existing = withdraw.builtin(root) + prev["items"]
+    # Only reviewed, unchanged legacy copy is grandfathered. No new media release
+    # is authorised by an issue change, comment, dispatch or a matching pair.
+    for row in existing:
+        if row["kind"] != "official" and not permitted(row,state):
+            rechecks.hold(state,row["id"],now,"Missing or changed approval")
+    held = rechecks.check(state, existing, cards, now, disputed)
     if os.getenv("REVIEW_TOKEN"):
         inbox = mobile_review.Inbox()
-        recent_issues=[]
         try:
-            recent_issues=inbox.recent()
-            # A pending, held or rejected draft cannot later slip into the automated lane.
-            blocked={s["url"] for c in cards if c.get("verification") for s in c["sources"]
-                     if any(i["user"]["login"]==mobile_review.BOT and
-                            mobile_review.MARKER.search(i.get("body") or "") and s["url"] in i["body"]
-                            for i in recent_issues)}
-            cards=[c for c in cards if not c.get("verification") or not any(s["url"] in blocked for s in c["sources"])]
-        except Exception as exc:
-            cards=[c for c in cards if not c.get("verification")]
-            recent_issues=None
-            print("::warning::Unable to verify previous decisions",type(exc).__name__,getattr(exc,"code",""))
-        seen = {s["url"] for c in prev["items"]+cards for s in c["sources"]}
-        proposals = mobile_review.proposals(review,evidence,seen,now.date())
-        if os.getenv("GITHUB_EVENT_NAME") in ("issues","issue_comment"):
-            approved = inbox.decide(proposals,review,validate_copy)
-            if not approved:
-                return
-        elif recent_issues is not None and not approved and all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
-            try:
+            recent_issues = inbox.recent()
+            inbox.expire(recent_issues,now)
+            photos.cleanup_expired(inbox,recent_issues,now)
+            pending = [key for key,r in state["held"].items() if not r["notified"]]
+            if pending and inbox.notify(pending):
+                for key in pending:
+                    state["held"][key]["notified"]=True
+            if all(h["ok"] for h in health if h["name"] in (TRIBUNE,ABP,ABP_STATE)):
+                seen = {s["url"] for c in existing+cards if c["id"] not in held for s in c["sources"]}
+                proposals = mobile_review.proposals(review,evidence,seen,now.date(),measures=measures)
                 inbox.invite(proposals,recent_issues)
-            except Exception as exc:
-                print("::warning::Private editorial inbox unavailable",type(exc).__name__,getattr(exc,"code",""))
-    if approved:
-        cards.insert(0, approved)
-    items, warnings = merge(prev["items"], cards, now.date(), disputed)
+        except Exception:
+            print("::warning::Private review unavailable. Pending warnings will be retried.")
+
+    items,warnings = merge([r for r in prev["items"] if r["id"] not in held],
+                           [r for r in cards if r["id"] not in held],now.date(),disputed)
+    if any(entry.get("unavailable") for entry in state.get("checks",{}).values()):
+        warnings.append("Some published evidence could not be checked. Retry pending.")
+    withdraw.remove(root,inventory,held)
     seen = {s["url"] for card in items for s in card["sources"]}
     review = [r for r in review if r["url"] not in seen]
     report(review, health, warnings, now)
-    print("RESULT", len(cards), "qualified records,", len(review), "private review leads,", len(warnings), "held changes")
-    if not any(h["ok"] for h in health if h["name"] in (ASSEMBLY,RBI,MOSPI)) and not approved:
+    all_down = not any(h["ok"] for h in health if h["name"] in (ASSEMBLY,RBI,MOSPI))
+    last = safety.instant(prev["checked_at"])
+    if all_down and set(prev.get("withdrawn",[]))==held:
         raise RuntimeError("Official sources unavailable. Preserving last edition.")
-    last = datetime.fromisoformat(prev["checked_at"]).astimezone(IST)
-    if items != prev["items"] or (now-last) >= timedelta(hours=12):
-        data = dict(cloud=True, checked_at=now.isoformat(timespec="seconds"), sources=health, items=items)
-        payload = "window.punjabNews = " + json.dumps(data, ensure_ascii=True, separators=(",",":")).replace("<","\\u003c") + ";\n"
-        file.write_bytes(payload.encode("ascii"))
-        inventory["files"][FEED] = sha256(file.read_bytes()).hexdigest()
+    state["election_changes"] = [r["id"] for r in items if r.get("category")=="elections"
+                                 and state.get("published",{}).get(r["id"],{}).get("hash")!=safety.fingerprint(r)]
+    rechecks.record(state,withdraw.builtin(root)+items,now)
+    editorial.collect_index(root,state,review,disputed,items,health,now)
+    state_path.write_text(json.dumps(state,sort_keys=True,indent=2)+"\n",encoding="utf8",newline="\n")
+    if items != prev["items"] or sorted(held)!=prev.get("withdrawn",[]) or (now-last)>=timedelta(hours=12):
+        checked = last if all_down else now
+        data=dict(cloud=True,checked_at=checked.isoformat(timespec="seconds"),sources=health,
+                  items=items,withdrawn=sorted(held))
+        payload = "window.punjabNews = " + json.dumps(data,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c")+";\n"
+        photos.prune(root,inventory,items+withdraw.builtin(root))
+        withdraw.write(root,inventory,FEED,payload.encode("ascii"))
         manifest.write_bytes((json.dumps(inventory,indent=2)+"\n").encode())
     if warnings:
-        print("::warning::Revised evidence requires editorial review")
+        print("::warning::Evidence requires editorial review")
 
 
-if __name__ == "__main__":
-    run(Path(__file__).resolve().parents[1], datetime.now(IST))
+def permitted(row,state):
+    if row.get("verification") or row.get("kind")!="approved":
+        return False
+    key = row["id"]
+    if state.get("legacy",{}).get(key)==safety.fingerprint(row):
+        return True
+    return console_review.permitted(row,state)
+
+
+def guard(root,now):
+    state=json.loads((root/"desk-state.json").read_bytes())
+    controls=json.loads((Path(__file__).parent/"controls.json").read_bytes())
+    feed=withdraw.read_js(root/"dist"/FEED)
+    if set(state["held"])!=set(feed.get("withdrawn",[])):
+        raise ValueError("Withdrawal list mismatch")
+    for card in feed["items"]+withdraw.builtin(root):
+        if card["id"] in state["held"]:
+            raise ValueError("Withdrawn item in release")
+        if card["kind"]=="official":
+            previous = state.get("published",{}).get(card["id"],{}).get("hash")
+            if card.get("verification") or not previous or (
+                    previous!=safety.fingerprint(card) and not safety.automatic(card,controls,now)):
+                raise ValueError("Unrecognised automatic record")
+        elif not permitted(card,state):
+            raise ValueError("No current approval")
+        if (card.get("category")=="elections" and safety.silent(controls,now)
+                and (card["id"] in state.get("election_changes",[]) or
+                     state["published"].get(card["id"],{}).get("hash")!=safety.fingerprint(card))):
+            raise ValueError("Election window")
+
+
+if __name__=="__main__":
+    directory=Path(__file__).resolve().parents[1]
+    current=datetime.now(IST)
+    if sys.argv[1:] in (["before-push"],["acknowledge"]):
+        if os.getenv("GITHUB_EVENT_NAME")=="issues":
+            inbox=mobile_review.Inbox()
+            if inbox.event["issue"].get("title")==editorial.REQUEST:
+                editorial.finish(directory,current,inbox,sys.modules[__name__],sys.argv[1]=="acknowledge")
+            elif console_review.COMMAND in (inbox.event["issue"].get("body") or ""):
+                if sys.argv[1]=="before-push":
+                    console_review.before_push(directory,current,inbox,sys.modules[__name__])
+                else:
+                    console_review.acknowledge(inbox)
+    elif sys.argv[1:]==["snapshot"]:
+        if os.getenv("REVIEW_TOKEN") and os.getenv("CONSOLE_REQUEST_ISSUE"):
+            editorial.snapshot(directory,current,mobile_review.Inbox(),sys.modules[__name__])
+    elif sys.argv[1:]==["guard"]:
+        guard(directory,current)
+    elif not sys.argv[1:]:
+        run(directory,current)
+    else:
+        raise SystemExit("Unknown desk mode")
