@@ -48,6 +48,8 @@ def offline(packet):
     def api(path,*args):
         if path=="/issues/"+str(event_issue["number"]):return latest
         if path=="/issues/8":return control
+        for chunk in packet.get("chunks",[]):
+            if path=="/issues/comments/"+str(chunk["id"]):return chunk
         if path=="":return dict(private=True,subscribers_count=1)
         if path.startswith("/collaborators"):return [dict(id=mobile.OWNER_ID)]
         raise AssertionError("Unexpected fake route")
@@ -106,7 +108,14 @@ def offline(packet):
         feed=withdraw.read_js(root/"dist"/desk.FEED)
         assert len(feed["items"])==1
         row=feed["items"][0]
-        assert set(row)=={"desk","kind","category","id","title","summary","sources","date"}
+        expected={"desk","kind","category","id","title","summary","sources","date"}
+        if packet.get("chunks"):
+            expected.add("image")
+            photo=row["image"]
+            assert photo["alt"]==["Fictional chart","ਕਾਲਪਨਿਕ ਚਿੱਤਰ"]
+            assert "consent" not in photo and "person" not in photo
+            assert (root/"dist"/photo["src"]).read_bytes()[:2]==b"\xff\xd8"
+        assert set(row)==expected
         assert row["title"][0].startswith("Fictional")
         sensitive=event_issue["number"]==9
         assert len(row["sources"])==(3 if sensitive else 2)

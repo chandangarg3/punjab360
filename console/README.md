@@ -1,5 +1,7 @@
 # The Punjab Index · Private console
 
+Start with the [acceptance results](ACCEPTANCE.md), [Chief Editor setup](SETUP_FOR_CHIEF_EDITOR.md) and [decisions awaiting review](REVIEW-CHECKLIST.md). Live activation remains off.
+
 This separate Worker provides Chief Editor sign-in, newsroom status, a bilingual review queue and a private activity log. Keep it outside the public asset inventory. The committed configuration has no public routes, D1 account binding or identity settings. It denies requests without the private configuration. Never use the public site's Worker configuration to run the console.
 
 ## Local checks

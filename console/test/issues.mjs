@@ -23,6 +23,7 @@ export function fictionalIssues(env) {
     published:[{...sample,title:['Fictional report','ਕਾਲਪਨਿਕ ਖ਼ਬਰ'],last:now(),status:'checked'}]})};
   const issues=[template,control,sensitive,held,requests,snapshot];
   const previous=new Map();
+  const chunks=[];
   let writes=0,drop=false;
   return {issues,control,get writes(){return writes},dropNext(){drop=true},
     correction(){
@@ -36,6 +37,12 @@ export function fictionalIssues(env) {
       if(!path)return Response.json({private:true,owner,subscribers_count:1,id:1483152942});
       if(path==='/collaborators')return Response.json([owner]);
       if(path==='/issues')return Response.json(issues);
+      if(path==='/issues/9/comments'&&request.method==='POST'){
+        const row={id:300+chunks.length,body:(await request.json()).body,user:owner,
+          issue_url:'https://api.github.com/repos/fiction/fixture/issues/9'};
+        chunks.push(row);
+        return Response.json(row);
+      }
       const row=issues.find(item=>path==='/issues/'+item.number);
       if(!row)return new Response(null,{status:404});
       if(request.method==='PATCH'){
@@ -48,7 +55,7 @@ export function fictionalIssues(env) {
     },
     verify(issue=template){
       try{
-        const answer=python('verify',JSON.stringify({issue,control,previous:previous.get(issue.number),time:now(),
+        const answer=python('verify',JSON.stringify({issue,control,chunks,previous:previous.get(issue.number),time:now(),
           publicKey:publicKey.export({type:'spki',format:'der'}).toString('base64url')}),issue.number>=21);
         if(!answer.includes('PASS fictional'))throw Error();
         console.log(answer.trim());
