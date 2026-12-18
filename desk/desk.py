@@ -21,6 +21,7 @@ import safety
 import rechecks
 import withdraw
 import console_review
+import editorial
 import sys
 
 
@@ -396,7 +397,9 @@ def run(root, now):
     if os.getenv("GITHUB_EVENT_NAME") in ("issues","issue_comment"):
         if os.getenv("REVIEW_TOKEN"):
             inbox=mobile_review.Inbox()
-            if console_review.COMMAND in (inbox.event.get("issue",{}).get("body") or ""):
+            if inbox.event.get("issue",{}).get("title")==editorial.REQUEST:
+                editorial.request(root,now,inbox,sys.modules[__name__])
+            elif console_review.COMMAND in (inbox.event.get("issue",{}).get("body") or ""):
                 console_review.publish(root,now,inbox,sys.modules[__name__])
             else:
                 inbox.decide(now)
@@ -455,6 +458,7 @@ def run(root, now):
     state["election_changes"] = [r["id"] for r in items if r.get("category")=="elections"
                                  and state.get("published",{}).get(r["id"],{}).get("hash")!=safety.fingerprint(r)]
     rechecks.record(state,withdraw.builtin(root)+items,now)
+    editorial.collect_index(root,state,review,disputed,items,health,now)
     state_path.write_text(json.dumps(state,sort_keys=True,indent=2)+"\n",encoding="utf8",newline="\n")
     if items != prev["items"] or sorted(held)!=prev.get("withdrawn",[]) or (now-last)>=timedelta(hours=12):
         checked = last if all_down else now
@@ -504,11 +508,16 @@ if __name__=="__main__":
     if sys.argv[1:] in (["before-push"],["acknowledge"]):
         if os.getenv("GITHUB_EVENT_NAME")=="issues":
             inbox=mobile_review.Inbox()
-            if console_review.COMMAND in (inbox.event["issue"].get("body") or ""):
+            if inbox.event["issue"].get("title")==editorial.REQUEST:
+                editorial.finish(directory,current,inbox,sys.modules[__name__],sys.argv[1]=="acknowledge")
+            elif console_review.COMMAND in (inbox.event["issue"].get("body") or ""):
                 if sys.argv[1]=="before-push":
                     console_review.before_push(directory,current,inbox,sys.modules[__name__])
                 else:
                     console_review.acknowledge(inbox)
+    elif sys.argv[1:]==["snapshot"]:
+        if os.getenv("REVIEW_TOKEN") and os.getenv("CONSOLE_REQUEST_ISSUE"):
+            editorial.snapshot(directory,current,mobile_review.Inbox(),sys.modules[__name__])
     elif sys.argv[1:]==["guard"]:
         guard(directory,current)
     elif not sys.argv[1:]:

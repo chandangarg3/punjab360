@@ -25,20 +25,26 @@ function source(line,n){
   return {name:m[1],date:m[2],url:m[3]};
 }
 export async function parse(issue) {
-  check(bot(issue) && typeof issue.body==='string' && issue.body.length<13000);
+  check(bot(issue) && typeof issue.body==='string' && issue.body.length<25000);
   const body=norm(issue.body);
   const [front,approval,...extras]=body.split(command);
   check(!extras.length);
-  const head=front.match(/^\*\*The Punjab Index\*\* · Chief Editor · Tier ([BC]) · (Politics|Economy|Statistics|Elections)\n\n([^\n]+)\n\n([^\n]+)\n([^\n]+)\n\n### English\n([^\n]+)\n\n([^\n]+)\n\n### ਪੰਜਾਬੀ\n([^\n]+)\n\n([^\n]+)\n\n### Decision\n/);
+  const head=front.match(/^\*\*The Punjab Index\*\* · Chief Editor · Tier ([BC]) · (Politics|Economy|Statistics|Elections)\n\n([^\n]+)\n\n([^\n]+)(?:\n([^\n]+))?\n\n### English\n([^\n]+)\n\n([^\n]+)\n\n### ਪੰਜਾਬੀ\n([^\n]+)\n\n([^\n]+)\n\n### Decision\n/);
   const marker=front.match(/<!-- tpi-review:([a-f0-9]{24}):([a-f0-9]{32}) -->(?:\n<!-- tpi-edit:([\w-]+) -->)?$/);
   check(head && marker && !front.includes('Reply by email') && !front.includes('Approve both editions'));
   const extra=marker[3]?unpack(marker[3]):{};
+  const encoded=head[4].match(/^<!-- tpi-context:([\w-]+) -->$/);
+  const context=encoded?unpack(encoded[1]):null;
+  if(context)check(head[1]==='C' && !head[5] && context.topic===head[2].toLowerCase() &&
+    context.key===marker[1] && context.stamp===marker[2] && /^\d{4}-\d\d-\d\d$/.test(context.date) &&
+    ['new','draft','pull','correct'].includes(context.action) && Array.isArray(context.sources) &&
+    context.sources.every(s=>clean(s.name,200) && typeof s.url==='string' && /^https:\/\/[^\s<>\\]+$/.test(s.url)));
   const hints=front.match(cueMarker);
   const cues=hints?unpack(hints[1]):{flags:[],runs:[]};
   check(Array.isArray(cues.flags) && Array.isArray(cues.runs) && cues.runs.length<=176 &&
     cues.runs.every(v=>typeof v==='string' && /^[a-f0-9]{16}$/.test(v)));
   const tips=[];
-  if(!hints)tips.push('Earlier card. Check name spellings, figures and wording directly against each report.');
+  if(!hints && !context)tips.push('Earlier card. Check name spellings, figures and wording directly against each report.');
   if(cues.flags.includes('name'))tips.push('Similar names in the reports. Verify identity and spelling.');
   if(cues.flags.includes('figures'))tips.push('The source headlines give different figures in the same units. Check scope and dates.');
   const mode=approval?'queued':extra.mode||(/- \[x\] Hold /i.test(front)?'held':'pending');
@@ -47,23 +53,29 @@ export async function parse(issue) {
   check(Number.isFinite(created) && created<=now());
   const card={issue:issue.number,revision:await hex(body),key:marker[1],stamp:marker[2],
     tier:head[1],topic:head[2].toLowerCase(),reason:head[3],created,expires:created+172800,
-    sources:[source(head[4],0),source(head[5],1)],title:[head[6],head[8]],summary:[head[7],head[9]],
+    context,sources:context?.sources??[source(head[4],0),source(head[5],1)],title:[head[6],head[8]],summary:[head[7],head[9]],
+    correction:extra.correction||['',''],supporting:extra.supporting||'',
     primary:extra.primary||'',privatePerson:extra.privatePerson===true,mode,operation:extra.op,
     tips,runs:cues.runs,note:'',reasonHeld:''};
-  check(clean(card.primary,550) && [...card.title,...card.summary].every(v=>clean(v,1400)));
+  check(clean(card.primary,550) && clean(card.supporting,550) && Array.isArray(card.correction) &&
+    card.correction.length===2 && [...card.title,...card.summary,...card.correction].every(v=>clean(v,1400)));
   if(card.primary)check(/^https:\/\/[^\s<>\\]+$/.test(card.primary));
   return card;
 }
 export function publication(c) {
   const sources=[...c.sources];
   if(c.primary)sources.push({name:'Primary record',url:c.primary});
-  return {id:'editor-'+c.key,kind:'approved',category:c.topic,date:c.sources.map(s=>s.date).sort().at(-1),
+  if(c.supporting)sources.push({name:'Supporting record',url:c.supporting});
+  const correction=['pull','correct'].includes(c.context?.action);
+  return {id:'editor-'+c.key,kind:'approved',category:c.topic,date:c.context?.date||c.sources.map(s=>s.date).sort().at(-1),
+    ...(correction?{correction:{date:c.context.date,text:c.correction}}:{}),
     title:c.title,summary:c.summary,sources};
 }
 function draftBody(issue,card,mode,op) {
   const prefix=norm(issue.body).split('### English\n')[0];
   const hints=norm(issue.body).match(cueMarker)?.[0]||'\n';
-  const meta=pack({mode,op,primary:card.primary,privatePerson:card.privatePerson});
+  const meta=pack({mode,op,primary:card.primary,privatePerson:card.privatePerson,
+    supporting:card.supporting,correction:card.correction});
   return prefix+'### English\n'+card.title[0]+'\n\n'+card.summary[0]+'\n\n### ਪੰਜਾਬੀ\n'+card.title[1]+'\n\n'+
     card.summary[1]+'\n\n### Decision\nChief Editor console only.\n'+hints+'<!-- tpi-review:'+card.key+':'+card.stamp+
     ' -->\n<!-- tpi-edit:'+meta+' -->';
@@ -147,7 +159,10 @@ async function assertion(row,proof,nonce,env) {
 function edited(c,b) {
   const plain=v=>Array.isArray(v) && v.length===2 && v.every(x=>clean(x,1400) && x.trim()===x && x.length);
   check(plain(b.title) && plain(b.summary) && clean(b.primary,550) && (!b.primary || /^https:\/\/[^\s<>\\]+$/.test(b.primary)),422);
-  return {...c,title:b.title,summary:b.summary,primary:b.primary,privatePerson:b.privatePerson===true};
+  const correction=b.correction??['',''],supporting=b.supporting??'';
+  check(Array.isArray(correction) && correction.length===2 && correction.every(s=>clean(s,360)) &&
+    clean(supporting,550) && (!supporting || (!c.sources.length && /^https:\/\/[^\s<>\\]+$/.test(supporting))),422);
+  return {...c,title:b.title,summary:b.summary,primary:b.primary,privatePerson:b.privatePerson===true,correction,supporting};
 }
 async function record(db,c,b,event,digest) {
   await db.batch([
@@ -157,11 +172,101 @@ async function record(db,c,b,event,digest) {
         c.issue,b.note,b.reasonHeld)
   ]);
 }
+export async function snapshot(api){
+  const pages=new Map();
+  let at=0,total=0;
+  for(let page=1;page<=8;page++){
+    const items=await api('/issues?state=open&sort=updated&direction=desc&per_page=50&page='+page);
+    check(Array.isArray(items),503,'unavailable');
+    for(const item of items){
+      if(item.pull_request || item.user?.id!==41898282 || item.user.login!=='github-actions[bot]' ||
+         item.state!=='open' || !/^\[Console snapshot\](?: \d+)?$/.test(item.title))continue;
+      const s=JSON.parse(item.body);
+      if(s.at<at)continue;
+      if(s.at>at){pages.clear();at=s.at;total=s.pages}
+      check(Number.isSafeInteger(at) && at>0 && at<=now()+30 && s.pages===total && total<=30 &&
+        Number.isSafeInteger(s.page) && s.page>=1 && s.page<=total && !pages.has(s.page) &&
+        ['leads','published','events'].every(k=>Array.isArray(s[k])),503,'unavailable');
+      pages.set(s.page,s);
+    }
+    if((total && pages.size===total)||items.length<50)break;
+  }
+  check(total && pages.size===total,503,'unavailable');
+  const result={...pages.get(1)};
+  for(const k of ['leads','published','events'])result[k]=Array.from({length:total},(_,i)=>pages.get(i+1)[k]).flat();
+  return result;
+}
+async function commandRequest(req,path,b,env,id,api){
+  const db=env.DB,n=Number(env.REQUEST_ISSUE);
+  check(Number.isSafeInteger(n)&&n>0&&n!==Number(env.DEVICE_ISSUE),503,'unavailable');
+  const {action,topic,target,hash:digest,op}=b;
+  check(['draft','new','correct','pull','remove'].includes(action)&&/^[\w-]{32,64}$/.test(op) &&
+    typeof target==='string' && clean(target,180) && typeof digest==='string' &&
+    ['politics','economy','statistics','elections'].includes(topic),422);
+  const row=await session(req,db,id);
+  check(row,401,'session');
+  const binding=await hash(canonical([row.session_hash,n,op,action,target,digest,topic]));
+  const url='/issues/'+n;
+  const item=await api(url);
+  check(item.number===n && item.state==='open' && item.user.id===owner && !item.pull_request &&
+    item.title==='[Console requests]',403,'device');
+  const remember=async()=>{
+    await sql(db,'INSERT OR IGNORE INTO desk_requests VALUES(?,?,?,?,?)',op,now(),action,target,digest).run();
+    return {queued:true};
+  };
+  const old=await sql(db,'SELECT * FROM desk_requests WHERE operation=?',op).first();
+  if(old){check(old.action===action && old.digest===digest && old.target===target,409);return {queued:true}}
+  if(item.body==='Processed '+op)return remember();
+  if(item.body!=='Ready' && !/^Processed [\w-]{32,64}$/.test(item.body)){
+    const marker=item.body.match(/^<!-- tpi-request:([\w-]+)\.([\w-]+) -->$/);
+    check(marker,409,'pending');
+    const prev=unpack(marker[1]);
+    check(await seal(env,prev)===marker[1]+'.'+marker[2],409);
+    if(prev.op===op && prev.until>now())return remember();
+    check(prev.until<=now(),409,'pending');
+  }
+  const s=await snapshot(api);
+  if(action==='new')check(!target && !digest,422);
+  else{
+    const record=(action==='draft'?s.leads:s.published).find(r=>r.id===target);
+    check(record && record.hash===digest && record.topic===topic,409);
+  }
+  if(path==='/api/prepare'){
+    const nonce=await challenge(db,id,'editorial',binding);
+    return {options:await generateAuthenticationOptions({rpID:new URL(env.ORIGIN).hostname,challenge:decode(nonce),
+      allowCredentials:[{id:row.credential,transports:['internal']}],userVerification:'required',timeout:90000})};
+  }
+  await consume(db,id,b.challenge,'editorial',binding);
+  await assertion(row,b.proof,b.challenge,env);
+  const generation=await hex(row.generation);
+  await deviceControl(api,env,generation);
+  const lock=randomLock();
+  check(await sql(db,'INSERT INTO review_writes VALUES(?,?,?) ON CONFLICT(issue) DO UPDATE SET operation=excluded.operation,until_time=excluded.until_time WHERE until_time<=? RETURNING issue',
+    n,lock,now()+45,now()).first(),409,'pending');
+  try{
+    const fresh=await api(url);
+    check(fresh.body===item.body && fresh.updated_at===item.updated_at && fresh.state==='open' &&
+      fresh.title===item.title && fresh.user.id===owner,409);
+    check((await session(req,db,id))?.session_hash===row.session_hash,401,'session');
+    const at=now(),packet=await seal(env,{type:'request',repo,issue:n,op,at,until:at+900,generation,action,target,hash:digest,topic});
+    const body='<!-- tpi-request:'+packet+' -->';
+    const saved=await api(url,{body});
+    check(saved.number===n && saved.body===body,409);
+    return await remember();
+  }finally{
+    await sql(db,'DELETE FROM review_writes WHERE issue=? AND operation=?',n,lock).run();
+  }
+}
 export async function review(req,path,body,env,id,fetcher) {
   const db=env.DB;
   const api=client(env,fetcher);
   await throttle(db,'review',35,60);
   await restricted(api);
+  if(path==='/api/prepare'||path==='/api/submit')return commandRequest(req,path,body,env,id,api);
+  if(path==='/api/leads'||path==='/api/published'){
+    const {at,leads,published}=await snapshot(api);
+    return {at,rows:path==='/api/leads'?leads:published};
+  }
   if(path==='/api/queue')return queue(api);
   const n=body.issue;
   check(Number.isSafeInteger(n) && n>0);

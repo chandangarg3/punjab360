@@ -3,13 +3,13 @@ const $=id=>document.getElementById(id);
 const write=(id,value)=>$(id).textContent=value;
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 const ops={saved:'Draft saved',held:'Story held',rejected:'Story rejected',queued:'Approval queued for desk verification'};
-const fields=['te','tp','be','bp','primaryLink','notes','reasonHeld','typed'];
+const fields=['te','tp','be','bp','primaryLink','notes','reasonHeld','typed','second','ce','cp'];
 function link(name,url) {
   const a=el('a',name);
   a.href=url;a.target='_blank';a.rel='noopener noreferrer';
   return a;
 }
-export function reviewDesk({request,date,encode,decode,act}) {
+export function reviewDesk({request,date,encode,confirmDevice,act}) {
   let card=null,pending=null,question,wasDirty=false;
   let copyTimer,version=0;
   const dismissed=new Set();
@@ -19,7 +19,8 @@ export function reviewDesk({request,date,encode,decode,act}) {
     $('checks').append(label);return input;
   });
   const draft=()=>({...card,title:[$('te').value,$('tp').value],summary:[$('be').value,$('bp').value],
-    primary:$('primaryLink').value.trim(),privatePerson:$('person').checked,note:$('notes').value});
+    primary:$('primaryLink').value.trim(),privatePerson:$('person').checked,note:$('notes').value,
+    supporting:$('second').value.trim(),correction:[$('ce').value.trim(),$('cp').value.trim()]});
   const decision=()=>({checks:boxes.map(b=>b.checked),read:$('read').checked,confirm:$('typed').value});
   function reset(){
     for(const b of [...boxes,$('read')])b.checked=false;
@@ -36,7 +37,7 @@ export function reviewDesk({request,date,encode,decode,act}) {
     $('story').hidden=true;
     $('cards').hidden=false;
   }
-  const dirty=()=>!!card && ['title','summary','primary','privatePerson','note'].some(k=>JSON.stringify(card[k])!==JSON.stringify(draft()[k]));
+  const dirty=()=>!!card && ['title','summary','primary','privatePerson','note','supporting','correction'].some(k=>JSON.stringify(card[k])!==JSON.stringify(draft()[k]));
   const leave=()=>!dirty()||confirm('Discard the unsaved changes to this draft?');
   function advice(t,phrase=''){
     const p=el('p',t+' '),dismiss=el('button','Dismiss');
@@ -83,8 +84,12 @@ export function reviewDesk({request,date,encode,decode,act}) {
     $('cards').hidden=true;$('story').hidden=false;
     write('storyName',c.title[0]);write('why',c.reason+(c.mode==='held'&&c.reasonHeld?' Hold reason · '+c.reasonHeld:''));
     write('timing','Received '+date(c.created*1000)+' · Expires '+date(c.expires*1000)+' IST');
-    for(const s of c.sources)$('links').append(link(s.name+' · '+s.date+' ↗',s.url));
-    for(const [i,v] of [...c.title,...c.summary,c.primary,c.note,c.reasonHeld].entries())$(fields[i]).value=v;
+    for(const s of c.sources)$('links').append(link(s.name+(s.date?' · '+s.date:'')+' ↗',s.url));
+    $('secondField').hidden=!!c.sources.length;
+    $('second').value=c.supporting;
+    $('amend').hidden=!['pull','correct'].includes(c.context?.action);
+    [$('ce').value,$('cp').value]=c.correction;
+    for(const [i,v] of [...c.title,...c.summary,c.primary,c.note,c.reasonHeld].entries())$(fields[i]).value=i<4&&v==='—'?'':v;
     $('person').checked=c.privatePerson;
     refresh();checkOverlap();
   }
@@ -97,7 +102,7 @@ export function reviewDesk({request,date,encode,decode,act}) {
       const button=el('button','');
       const head=el('span','Tier '+c.tier+' · '+c.mode+' · '+Math.max(0,Math.floor((data.at-c.created)/3600))+'h old');
       head.className='eyebrow';
-      button.append(head,el('strong',c.title),el('span',c.sources.map(s=>s.name).join(' · ')));
+      button.append(head,el('strong',c.title==='—'?'New draft':c.title),el('span',c.sources.map(s=>s.name).join(' · ')||'Add original evidence'));
       button.onclick=()=>act(async()=>show((await request('card',{issue:c.issue})).card));
       root.append(button);
     }
@@ -111,20 +116,12 @@ export function reviewDesk({request,date,encode,decode,act}) {
     const op=pending?.action===action?pending.op:encode(crypto.getRandomValues(new Uint8Array(24)));
     pending={op,action};
     const b={action,op,issue:card.issue,revision:card.revision,note:c.note,reasonHeld:action==='held'?$('reasonHeld').value.trim():''};
-    if(action==='saved')Object.assign(b,{title:c.title,summary:c.summary,primary:c.primary,privatePerson:c.privatePerson});
+    if(action==='saved')Object.assign(b,{title:c.title,summary:c.summary,primary:c.primary,privatePerson:c.privatePerson,
+      supporting:c.supporting,correction:c.correction});
     if(action==='queued'){
       Object.assign(b,decision());
       const {options}=await request('confirm',b);
-      if(options){
-        b.challenge=options.challenge;
-        options.challenge=decode(options.challenge);
-        for(const a of options.allowCredentials)a.id=decode(a.id);
-        const cred=await navigator.credentials.get({publicKey:options});
-        const response={};
-        for(const f of ['clientDataJSON','authenticatorData','signature','userHandle'])if(cred.response[f])response[f]=encode(cred.response[f]);
-        b.proof={type:cred.type,id:cred.id,rawId:encode(cred.rawId),authenticatorAttachment:cred.authenticatorAttachment,
-          clientExtensionResults:cred.getClientExtensionResults(),response};
-      }
+      if(options)Object.assign(b,await confirmDevice(options));
     }
     const result=await request('decision',b);
     if(result.event!==action)throw new Error('revision');
@@ -154,9 +151,11 @@ export function reviewDesk({request,date,encode,decode,act}) {
     for(let i=0;i<2;i++){
       const box=el('div','');
       box.lang=i?'pa':'en';
+      if(!$('amend').hidden)box.append(el('p',(i?'ਸੋਧ':'Correction')+' · '+card.context.date+' · '+card.correction[i]));
       box.append(el('h3',card.title[i]),el('p',card.summary[i]));
-      for(const s of card.sources)box.append(link(s.name+' · '+s.date,s.url));
+      for(const s of card.sources)box.append(link(s.name+(s.date?' · '+s.date:''),s.url));
       if(card.primary)box.append(link(i?'ਮੂਲ ਰਿਕਾਰਡ':'Primary record',card.primary));
+      if(card.supporting)box.append(link(i?'ਹੋਰ ਸਰੋਤ':'Supporting record',card.supporting));
       $('copy').append(box);
     }
     $('final').hidden=false;$('final').scrollIntoView({block:'start'});

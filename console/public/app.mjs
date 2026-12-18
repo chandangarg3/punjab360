@@ -1,4 +1,5 @@
 import {reviewDesk} from './review.mjs';
+import {storyDesk,verifyDevice} from './stories.mjs';
 const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const bytes=s=>new TextEncoder().encode(s);
@@ -49,7 +50,7 @@ async function api(action,data={},signed=false) {
   if(version!==epoch)throw new Error('expired');
   if (!r.headers.get('content-type')?.includes('application/json'))throw new Error('access');
   const out=await r.json();
-  if(!r.ok)throw new Error(({409:'revision',410:'expired',422:'invalid'})[r.status]||out.error||'denied');
+  if(!r.ok)throw new Error(out.error==='pending'?'pending':({409:'revision',410:'expired',422:'invalid'})[r.status]||out.error||'denied');
   return out;
 }
 async function request(action,data={},start=null) {
@@ -60,6 +61,7 @@ async function request(action,data={},start=null) {
 function clearPrivate() {
   epoch++;
   review.clear();
+  stories.clear();
   $('desk').hidden=$('entry').hidden=$('retry').hidden=true;
   $('events').replaceChildren();
   for(const name of ['condition','asof','attempt','success','health','primary','failures','edition','pause'])text(name,'');
@@ -70,7 +72,7 @@ async function safely(fn) {
   if(busy)return;
   busy=true;
   const version=epoch;
-  const buttons=Array.from(document.querySelectorAll('button,input,textarea')).filter(b=>!b.disabled);
+  const buttons=Array.from(document.querySelectorAll('button,input,textarea,select')).filter(b=>!b.disabled);
   buttons.forEach(b=>b.disabled=true);
   try {
     text('message','');
@@ -88,7 +90,8 @@ async function safely(fn) {
 function act(fn){
   return safely(async()=>{
     try{await fn()}catch(e){
-      const error={revision:'This draft changed. Check the latest version before saving again.',
+        const error={revision:'This record changed. Refresh and check the latest version before saving again.',
+          pending:'An earlier request is still processing. Refresh before retrying.',
         expired:'This card expired. Return to the queue.',invalid:'Check the copy, evidence and checklist.',
         unavailable:'Review service unavailable. Retry when connected.',limit:'Too many requests. Try again shortly.',
           NotAllowedError:'Device confirmation cancelled.',TypeError:'Connection interrupted. Retry to check your save.',
@@ -99,7 +102,9 @@ function act(fn){
     }
   });
 }
-const review=reviewDesk({request,date,encode,decode,act});
+const confirmDevice=options=>verifyDevice(options,encode,decode);
+const review=reviewDesk({request,date,encode,act,confirmDevice});
+const stories=storyDesk({request,date,encode,act,confirmDevice});
 async function begin() {
   if (!window.PublicKeyCredential || !window.isSecureContext || !crypto.subtle)throw new Error('device');
   const result=await api('start');
@@ -173,6 +178,7 @@ function log(data,append) {
     const item=document.createElement('li'), label=document.createElement('strong'),time=document.createElement('time');
     label.textContent=labels[row.event]||'Console event';
     if(row.event==='denied')label.textContent+=' · '+row.note;
+    if(row.event==='request')label.textContent='Desk request · '+row.note;
     if(/^\d+$/.test(row.note))label.textContent+=' · #'+row.note;
     time.dateTime=new Date(row.at*1000).toISOString();
     time.textContent=date(row.at*1000);
@@ -182,17 +188,21 @@ function log(data,append) {
   }
   $('older').hidden=!data.more;
 }
+const titles={home:'Newsroom status',queue:'Review queue',leads:'Story leads',published:'Published stories',log:'Activity log'};
 async function display(tab,proof=null) {
   const home=tab==='home';
   const data=await request(tab,{},proof);
   review.clear();
-  if(home)overview(data);else if(tab==='queue')await review.list(data);else log(data,false);
+  stories.clear();
+  const library=['leads','published'].includes(tab);
+  if(home)overview(data);else if(tab==='queue')await review.list(data);else if(library)stories.show(data,tab);else log(data,false);
   view=tab;
-  for (const name of ['home','queue','log']) {
+  for (const name of Object.keys(titles)) {
     if(tab===name)$(name+'Tab').setAttribute('aria-current','page');
     else $(name+'Tab').removeAttribute('aria-current');
   }
-  text('title',home?'Newsroom status':tab==='queue'?'Review queue':'Activity log');
+  text('title',titles[tab]);
+  $('library').hidden=!library;
   $('home').hidden=!home;
   $('history').hidden=tab!=='log';
   $('queue').hidden=tab!=='queue';
@@ -201,7 +211,7 @@ async function display(tab,proof=null) {
   $('title').focus({preventScroll:true});
 }
 $('login').onsubmit=e=>{e.preventDefault();safely(login)};
-for(const tab of ['home','queue','log'])$(tab+'Tab').onclick=()=>{if(review.leave())act(()=>display(tab))};
+for(const tab of Object.keys(titles))$(tab+'Tab').onclick=()=>{if(review.leave())act(()=>display(tab))};
 $('refresh').onclick=()=>{if(review.leave())act(()=>view==='queue'?review.reload():display(view))};
 $('older').onclick=()=>safely(async()=>log(await request('log',{before}),true));
 $('retry').onclick=()=>location.reload();

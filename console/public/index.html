@@ -26,7 +26,7 @@
 </form></section>
 <button type="button" hidden id="retry">Check access again</button>
 <div id="desk" hidden>
-<nav aria-label="Console"><button id="homeTab" aria-current="page">Overview</button><button id="queueTab">Queue</button><button id="logTab">Activity log</button><button id="logout">Sign out</button></nav>
+<nav aria-label="Console"><button id="homeTab" aria-current="page">Overview</button><button id="queueTab">Queue</button><button id="leadsTab">Leads</button><button id="publishedTab">Published</button><button id="logTab">Activity log</button><button id="logout">Sign out</button></nav>
 <div class="intro"><div><p class="eyebrow">Chief Editor · India time</p><h1 id="title" tabindex="-1">Newsroom status</h1></div><button id="refresh">Refresh</button></div>
 <section id="home" aria-labelledby="title">
 <div class="summary"><p id="condition"></p><span id="asof"></span></div>
@@ -40,6 +40,12 @@
 </div>
 <aside><h2>Media publication</h2><p id="pause"></p><p class="note">A successful scan may leave the bulletin unchanged. The last check is not a publication time.</p></aside>
 </section>
+<section id="library" aria-labelledby="title" hidden>
+<p class="note" id="freshness"></p>
+<div class="actions" id="startNew"><select id="topic" aria-label="New draft topic"><option value="politics">Politics</option><option value="elections">Elections</option><option value="economy">Economy</option><option value="statistics">Statistics</option></select>
+<button id="create">New story</button></div>
+<label>Find a story<input type="search" id="find" autocomplete="off"></label>
+<div id="records"></div></section>
 <section id="queue" aria-labelledby="title" hidden>
 <div id="cards"></div>
 <div id="story" hidden>
@@ -59,6 +65,9 @@
 <article>
 <h2>Evidence and notes</h2>
 <label>Original record URL<input type="url" id="primaryLink" autocomplete="off" placeholder="https://" spellcheck="false"></label>
+<label id="secondField" hidden>Independent supporting record<input type="url" id="second" autocomplete="off" placeholder="https://" spellcheck="false"></label>
+<div id="amend" hidden><label>What changed in this story?<textarea id="ce" maxlength="360" autocomplete="off"></textarea></label>
+<label lang="pa">ਇਸ ਖ਼ਬਰ ਵਿੱਚ ਕੀ ਬਦਲਿਆ ਹੈ?<textarea id="cp" maxlength="360" autocomplete="off"></textarea></label></div>
 <label class="tick"><input type="checkbox" id="person">A private person is identified</label>
 <label>Private note<textarea id="notes" rows="2" maxlength="1500" autocomplete="off"></textarea></label>
 <div id="findings" aria-live="polite"></div>
