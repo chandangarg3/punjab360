@@ -20,6 +20,7 @@ import mobile_review
 import safety
 import rechecks
 import withdraw
+import photos
 import console_review
 import editorial
 import sys
@@ -432,6 +433,7 @@ def run(root, now):
         try:
             recent_issues = inbox.recent()
             inbox.expire(recent_issues,now)
+            photos.cleanup_expired(inbox,recent_issues,now)
             pending = [key for key,r in state["held"].items() if not r["notified"]]
             if pending and inbox.notify(pending):
                 for key in pending:
@@ -465,6 +467,7 @@ def run(root, now):
         data=dict(cloud=True,checked_at=checked.isoformat(timespec="seconds"),sources=health,
                   items=items,withdrawn=sorted(held))
         payload = "window.punjabNews = " + json.dumps(data,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c")+";\n"
+        photos.prune(root,inventory,items+withdraw.builtin(root))
         withdraw.write(root,inventory,FEED,payload.encode("ascii"))
         manifest.write_bytes((json.dumps(inventory,indent=2)+"\n").encode())
     if warnings:

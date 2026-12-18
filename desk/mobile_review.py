@@ -172,7 +172,7 @@ def api(path,method="GET",data=None):
                              "Accept":"application/vnd.github+json","Content-Type":"application/json",
                              "User-Agent":"Punjab-Index-Editorial"})
     with build_opener(NoRedirect()).open(request,timeout=10) as res:
-        return json.load(res)
+        return None if res.status==204 else json.load(res)
 
 
 def bot_card(issue):

@@ -10,6 +10,7 @@ import re
 import subprocess
 
 import mobile_review as mobile
+import photos
 import rechecks
 import safety
 import withdraw
@@ -22,6 +23,7 @@ const {verify,createPublicKey}=require('node:crypto');
 const {key,packet}=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
 const pk=createPublicKey({format:'der',type:'spki',key:Buffer.from(key,'base64url')});
 const [data,sig]=packet.split('.');
+if(Buffer.from(sig,'base64url').toString('base64url')!==sig)process.exit(1);
 if(pk.asymmetricKeyType!=='ed25519'|| !verify(null,Buffer.from(data),pk,Buffer.from(sig,'base64url')))process.exit(1);
 """
 
@@ -134,6 +136,7 @@ def publish(root,now,inbox,desk):
     require(card["category"]!="elections" or not safety.silent(controls,now))
     require(all(figures(a)==figures(b) for a,b in [card["title"],card["summary"]]))
     primary=meta.get("primary","")
+    payload=photos.load(inbox,sig,meta,card)
     require(sig["content"]==safety.fingerprint(card))
     proof=safety.save_decision(state,card,datetime.fromtimestamp(sig["at"],IST),chief=True,
         created=inbox.event["issue"]["created_at"],evidence=sig["stamp"],primary=[primary] if primary else [],
@@ -145,6 +148,7 @@ def publish(root,now,inbox,desk):
     feed["items"].insert(0,dict(card,desk=True))
     state["election_changes"]=[key] if card["category"]=="elections" else []
     rechecks.record(state,[card],now)
+    photos.write(root,manifest,card,payload)
     write_feed(root,manifest,feed,desk)
     state_path.write_text(json.dumps(state,sort_keys=True,indent=2)+"\n",encoding="utf8",newline="\n")
 
@@ -176,6 +180,7 @@ def paired(desk,records,sig,now,fields,state,meta):
 
 
 def write_feed(root,manifest,feed,desk):
+    photos.prune(root,manifest,feed["items"]+withdraw.builtin(root))
     payload="window.punjabNews = "+json.dumps(feed,ensure_ascii=True,separators=(",",":")).replace("<","\\u003c")+";\n"
     withdraw.write(root,manifest,desk.FEED,payload.encode("ascii"))
     (root/"release.json").write_bytes((json.dumps(manifest,indent=2)+"\n").encode())
@@ -194,4 +199,6 @@ def acknowledge(inbox):
     # Acknowledgement follows a successful push. The CDN may still be serving the previous release.
     body=inbox.current()
     if body and COMMAND in body:
+        sig=signed(body.split(COMMAND)[1][:-4])
         inbox.api(inbox.path,"PATCH",dict(title="[Released] "+mobile.MARKER.search(body)[1]))
+        photos.cleanup(inbox,sig)
