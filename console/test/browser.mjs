@@ -158,14 +158,36 @@ try {
   assert.match(await page.innerText('#why'),/Await a fictional record/);
   await page.setViewportSize({width:320,height:810});
   await view(page,'story');
+  await page.locator('#photos summary').click();
+  await page.evaluate(async()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=340;canvas.height=120;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#123d3c';ctx.fillRect(0,0,340,120);
+    ctx.fillStyle='#e6bf73';ctx.fillRect(20,40,180,20);
+    const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg'));
+    const files=new DataTransfer();
+    files.items.add(new File([blob],'sample.jpg',{type:'image/jpeg'}));
+    const input=document.querySelectorAll('#photos input[type=file]')[1];
+    input.files=files.files; input.dispatchEvent(new Event('change'));
+  });
+  await page.locator('#photos img').waitFor();
+  await page.locator('#photos select').selectOption('own');
+  const caption=page.locator('#photos input[type=text]');
+  for(const [i,v] of ['Fictional desk','Test pattern','Fictional chart','ਕਾਲਪਨਿਕ ਚਿੱਤਰ'].entries())
+    await caption.nth(i).fill(v);
+  await view(page,'story');
   await page.click('#save');
   await page.waitForFunction(()=>document.querySelector('#saved').textContent==='Saved revision');
+  await page.locator('#photos img').waitFor();
   for(const box of await page.locator('#checks input').all())await box.check();
   await page.fill('#typed','PUBLISH');
   assert.ok(await page.isDisabled('#preview'));
   await page.check('#read');
   await page.click('#preview');
   await view(page,'final');
+  assert.equal(await page.locator('#copy figure').count(),2);
+  await snap(page,'photo-approval');
   await page.click('#approve');
   await view(page,'cards');
   fixtureData.inbox.verify(fixtureData.inbox.issues[2]);
@@ -232,7 +254,19 @@ try {
   await page.getByRole('button',{name:'Find',exact:true}).click();
   await page.locator('#logTools ol li').first().waitFor();
   assert.match(await page.innerText('#logTools ol'),/saved/);
-  console.log('PASS fictional inbox, signed settings, India time and activity search');
+  await page.fill('#auditQuery','');
+  const [download]=await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button',{name:'Export CSV'}).click()
+  ]);
+  assert.equal(download.suggestedFilename(),'editorial-activity.csv');
+  let csv='';
+  for await(const chunk of await download.createReadStream())csv+=chunk.toString();
+  assert.ok(csv.startsWith('Time (UTC),Event,Card,Content SHA-256,Reason'));
+  for(const event of ['denied','enrolled','login','created','saved','held','image','queued','request'])
+    assert.ok(csv.includes(',"'+event+'",'),event);
+  assert.doesNotMatch(csv,/Fictional court report|Await a fictional record|example\.org|<script>|data:image/i);
+  console.log('PASS fictional inbox, signed settings, India time, activity search and private CSV');
   const second=await phone(375);
   await view(second,'retry');
   assert.ok(await second.isHidden('#fields'));
