@@ -4,12 +4,12 @@ import {sql,check,Denied,hash,throttle,audit} from './common.mjs';
 import {status} from './status.mjs';
 import {review} from './review.mjs';
 
-const assets=new Set(['/','/style.css','/app.mjs','/rules.mjs','/review.mjs','/stories.mjs','/manifest.webmanifest','/sw.js',
+const assets=new Set(['/','/style.css','/app.mjs','/rules.mjs','/review.mjs','/stories.mjs','/photos.mjs','/manifest.webmanifest','/sw.js',
   '/brand/mark.svg','/brand/apple-touch-icon.png','/brand/manrope.woff2',
   '/brand/sourceserif4.woff2','/brand/notosansgurmukhi.woff2']);
 const headers={
   'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive',
-  'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'",
+  'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' blob:; manifest-src 'self'; worker-src 'self'; object-src 'none'",
   'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self), publickey-credentials-create=(self)',
   'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY'
@@ -45,7 +45,7 @@ async function readBody(req) {
     const {done,value}=await reader.read();
     if (done) break;
     total+=value.length;
-    if (total>24576) {await reader.cancel();throw new Denied(413);}
+    if (total>(new URL(req.url).pathname==='/api/photo'?414000:24576)) {await reader.cancel();throw new Denied(413);}
     raw+=decoder.decode(value,{stream:true});
   }
   return raw+decoder.decode();
@@ -60,7 +60,7 @@ async function api(req,path,env,id,fetcher) {
   if(path==='/api/start') return json(await begin(req,env,id));
   if(path==='/api/options') return json(await options(env,id,body));
   if(path==='/api/finish') return json(await finish(env,id,body));
-  const editorial=['/api/queue','/api/card','/api/confirm','/api/decision','/api/leads','/api/published','/api/prepare','/api/submit'].includes(path);
+  const editorial=['/api/queue','/api/card','/api/confirm','/api/decision','/api/leads','/api/published','/api/prepare','/api/submit','/api/photo'].includes(path);
   check(editorial||['/api/home','/api/log','/api/logout'].includes(path),404);
   const cookie=await signed(req,env,id,raw,body,path);
   if(editorial)return json(await review(req,path,body,env,id,fetcher));

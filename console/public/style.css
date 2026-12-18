@@ -81,6 +81,11 @@ article,aside,#events,.summary{padding-inline:1.05rem}
 #story output{float:right}
 textarea{display:block;width:100%;margin-top:.4rem;border:1px solid var(--ink);border-radius:.3rem;font:500 1rem/1.65 Manrope,"Noto Sans Gurmukhi",sans-serif;padding:.8rem;color:var(--ink);resize:vertical}
 #story input{font-weight:500}
+#story img{max-width:100%;height:auto}
+#story figure{margin-inline:0;overflow-wrap:anywhere}
+#story select{display:block;max-width:100%;min-height:44px}
+#story input[type=file]{padding-inline:.3rem;min-width:0}
+#photos{margin-bottom:1.5rem}
 #checks{display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1rem;margin-top:.75rem}
 .tick,.actions{display:flex;gap:.65rem;align-items:center}
 .actions{flex-wrap:wrap}

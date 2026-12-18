@@ -46,7 +46,7 @@ async function api(action,data={},signed=false) {
     headers['X-Device-Proof']=await sign(JSON.stringify([location.origin,'POST',path,digest]));
   }
   const r=await fetch(path,{method:'POST',headers,body,cache:'no-store',redirect:'error',credentials:'same-origin',
-    signal:AbortSignal.timeout(15000)});
+    signal:AbortSignal.timeout(['decision','photo'].includes(action)?55000:15000)});
   if(version!==epoch)throw new Error('expired');
   if (!r.headers.get('content-type')?.includes('application/json'))throw new Error('access');
   const out=await r.json();
@@ -169,7 +169,7 @@ function overview(data) {
   text('pause',data.pauseAtBuild===null?'PAUSE setting unavailable':
     'PAUSE was '+(data.pauseAtBuild?'on':'off')+' in this build. Live setting unverified.');
 }
-const labels={saved:'Draft saved',held:'Story held',rejected:'Story rejected',queued:'Approval sent to desk',
+const labels={image:'Image uploaded',saved:'Draft saved',held:'Story held',rejected:'Story rejected',queued:'Approval sent to desk',
   enrolled:'Device registered',login:'Signed in',logout:'Signed out',denied:'Access denied',
   expired:'Session expired',revoked:'Device revoked',scan_unavailable:'Check unavailable'};
 function log(data,append) {

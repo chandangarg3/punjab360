@@ -85,7 +85,9 @@ def offline(packet):
         blocked(publish)
         latest["body"]=event_issue["body"]
         blocked(lambda:handoff.inspect(inbox,now+timedelta(minutes=16)))
-        blocked(lambda:handoff.signed(event_issue["body"].split(handoff.COMMAND)[1][:-6]+"AA"))
+        payload,signature=event_issue["body"].split(handoff.COMMAND)[1][:-4].split(".")
+        corrupt=("A" if signature[0]!="A" else "B")+signature[1:]
+        blocked(lambda:handoff.signed(payload+"."+corrupt))
         inbox.env["GITHUB_ACTOR"]="other"
         blocked(publish)
         inbox.env["GITHUB_ACTOR"]="fixture"

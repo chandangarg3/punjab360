@@ -29,6 +29,8 @@ Approve the exact bilingual preview with the enrolled device. Tier C also requir
 
 ## Private configuration for a later approved setup
 
+C4 supports optional phone photos only. Apply `0003_photos.sql`. A local canvas downsizes to 1,600 pixels and the console strips JPEG metadata. Staging is capped at 300 KiB per image, 128 images for 48 hours. A single device must approve the exact image hash and rights fields. After approval, bounded chunks pass through the existing private bot card. Treat private issue subscriptions and email notifications as sensitive. The desk checks the chunks again before static export, removes transferred chunks after acknowledgement and retries expired transfers. Private consent fields never enter the public inventory. Keep uploads disabled in production pending rights, presentation, permissions and device checks.
+
 C3 adds a private Leads and Published index. The desk creates paged bot issues after successful runs. It sends short leads, publication references and check status. The console signs requests against the selected revision with a fresh device verification. New stories and replacements enter Tier C review. A correction requires an explanation in each language. Pull back suppresses the story while the replacement is reviewed. Remove suppresses future imports under the same identifier. A request remains pending until the desk processes it. Check actual public display separately. Apply `0002a_requests.sql` after the review migration. Keep reader-facing changes behind the presentation review.
 
 Only the Chief Editor sets the Access allowlist and Worker secrets. Never paste values in chat, source, PRs or logs.

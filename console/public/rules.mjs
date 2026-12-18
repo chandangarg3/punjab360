@@ -1,3 +1,4 @@
+import {imageErrors} from './photos.mjs';
 // Shared display and server checks. The publishing desk independently verifies evidence.
 export const checklist=['Event and location','Dates and sequence','Identities and spelling','Figures and units',
   'Attribution and independence','Rights and permissions','Denials and later corrections','Primary evidence sought'];
@@ -26,7 +27,7 @@ export function figures(s) {
     .match(/[+-]?\d+(?:\.\d+)?/g)||[]).sort().join('|');
 }
 export function assess(c) {
-  const errors=[], tips=[...(c.tips||[])];
+  const errors=imageErrors(c.image), tips=[...(c.tips||[])];
   const correcting=['pull','correct'].includes(c.context?.action);
   const text=[...c.title,...c.summary].join(' ').normalize('NFKC');
   if(correcting){

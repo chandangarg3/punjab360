@@ -1,3 +1,4 @@
+import {photoPanel} from './photos.mjs';
 import {assess,complete,words,size,checklist,copiedRun} from './rules.mjs';
 const $=id=>document.getElementById(id);
 const write=(id,value)=>$(id).textContent=value;
@@ -13,6 +14,7 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
   let card=null,pending=null,question,wasDirty=false;
   let copyTimer,version=0;
   const dismissed=new Set();
+  const panel=photoPanel({host:$('photos'),request,act,change:()=>{reset();wasDirty=dirty();refresh()}});
   const boxes=checklist.map(c=>{
     const label=el('label',c),input=document.createElement('input');
     label.className='tick';input.type='checkbox';label.prepend(input);
@@ -20,7 +22,7 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
   });
   const draft=()=>({...card,title:[$('te').value,$('tp').value],summary:[$('be').value,$('bp').value],
     primary:$('primaryLink').value.trim(),privatePerson:$('person').checked,note:$('notes').value,
-    supporting:$('second').value.trim(),correction:[$('ce').value.trim(),$('cp').value.trim()]});
+    image:panel.value(),supporting:$('second').value.trim(),correction:[$('ce').value.trim(),$('cp').value.trim()]});
   const decision=()=>({checks:boxes.map(b=>b.checked),read:$('read').checked,confirm:$('typed').value});
   function reset(){
     for(const b of [...boxes,$('read')])b.checked=false;
@@ -30,14 +32,14 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
   }
   function clear() {
     clearTimeout(copyTimer);version++;dismissed.clear();$('overlap').replaceChildren();
-    card=null;reset();wasDirty=false;
+    card=null;panel.clear();reset();wasDirty=false;
     for(const id of fields)$(id).value='';
     $('person').checked=false;
     for(const id of ['cards','storyName','timing','why','links','findings','badge','hint','saved'])$(id).replaceChildren();
     $('story').hidden=true;
     $('cards').hidden=false;
   }
-  const dirty=()=>!!card && ['title','summary','primary','privatePerson','note','supporting','correction'].some(k=>JSON.stringify(card[k])!==JSON.stringify(draft()[k]));
+  const dirty=()=>!!card && ['title','summary','primary','privatePerson','note','supporting','correction','image'].some(k=>JSON.stringify(card[k])!==JSON.stringify(draft()[k]));
   const leave=()=>!dirty()||confirm('Discard the unsaved changes to this draft?');
   function advice(t,phrase=''){
     const p=el('p',t+' '),dismiss=el('button','Dismiss');
@@ -59,7 +61,7 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
   function refresh() {
     if(!card)return;
     const c=draft(),check=assess(c),changed=dirty(),eligible=card.mode==='saved' && !changed;
-    const ready=eligible && complete(c,decision());
+    const ready=eligible && panel.ready() && complete(c,decision());
     const expired=Date.now()>=card.expires*1000;
     write('badge','Tier '+check.tier+' · '+card.topic+' · '+card.mode);
     for(const id of ['te','tp','be','bp']){
@@ -69,7 +71,7 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
     }
     $('sensitive').hidden=check.tier!=='C';
     $('preview').disabled=$('approve').disabled=!ready||expired;
-    $('save').disabled=expired || ![...c.title,...c.summary].every(s=>s.trim()) || (c.primary && !$('primaryLink').validity.valid);
+    $('save').disabled=expired || !panel.ready() || ![...c.title,...c.summary].every(s=>s.trim()) || (c.primary && !$('primaryLink').validity.valid);
     $('reject').disabled=$('hold').disabled=expired||changed;
     $('decide').disabled=expired||changed||question==='held'&&!$('reasonHeld').value.trim();
     write('saved',expired?'Expired':changed?'Unsaved changes':card.mode==='saved'?'Saved revision':'Save before approval');
@@ -91,6 +93,7 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
     [$('ce').value,$('cp').value]=c.correction;
     for(const [i,v] of [...c.title,...c.summary,c.primary,c.note,c.reasonHeld].entries())$(fields[i]).value=i<4&&v==='—'?'':v;
     $('person').checked=c.privatePerson;
+    panel.show(c);
     refresh();checkOverlap();
   }
   async function list(data) {
@@ -117,7 +120,7 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
     pending={op,action};
     const b={action,op,issue:card.issue,revision:card.revision,note:c.note,reasonHeld:action==='held'?$('reasonHeld').value.trim():''};
     if(action==='saved')Object.assign(b,{title:c.title,summary:c.summary,primary:c.primary,privatePerson:c.privatePerson,
-      supporting:c.supporting,correction:c.correction});
+      supporting:c.supporting,correction:c.correction,image:c.image});
     if(action==='queued'){
       Object.assign(b,decision());
       const {options}=await request('confirm',b);
@@ -151,6 +154,7 @@ export function reviewDesk({request,date,encode,confirmDevice,act}) {
     for(let i=0;i<2;i++){
       const box=el('div','');
       box.lang=i?'pa':'en';
+      panel.preview(box,i);
       if(!$('amend').hidden)box.append(el('p',(i?'ਸੋਧ':'Correction')+' · '+card.context.date+' · '+card.correction[i]));
       box.append(el('h3',card.title[i]),el('p',card.summary[i]));
       for(const s of card.sources)box.append(link(s.name+(s.date?' · '+s.date:''),s.url));

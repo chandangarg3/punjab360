@@ -88,6 +88,9 @@ jobs:
         run: |
           git add -- desk-state.json
           git add -u -- dist release.json
+          shopt -s nullglob
+          photos=(dist/assets/editor-*.jpg)
+          if (( ${#photos[@]} )); then git add -- "${photos[@]}"; fi
           if git diff --cached --quiet; then exit 0; fi
           python3 -B desk/desk.py guard
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Record newsroom safety checks"

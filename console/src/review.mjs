@@ -1,6 +1,8 @@
 import {verifyAuthenticationResponse,generateAuthenticationOptions} from '@simplewebauthn/server';
 import {bytes,challenge,check,consume,decode,encode,hash,now,sql,throttle,Denied} from './common.mjs';
 import {session} from './auth.mjs';
+import {publicImage} from '../public/photos.mjs';
+import {photo,validateImage,transferImage} from './photos.mjs';
 import {assess,complete} from '../public/rules.mjs';
 
 const owner=98130776, repo=1483152942;
@@ -54,7 +56,7 @@ export async function parse(issue) {
   const card={issue:issue.number,revision:await hex(body),key:marker[1],stamp:marker[2],
     tier:head[1],topic:head[2].toLowerCase(),reason:head[3],created,expires:created+172800,
     context,sources:context?.sources??[source(head[4],0),source(head[5],1)],title:[head[6],head[8]],summary:[head[7],head[9]],
-    correction:extra.correction||['',''],supporting:extra.supporting||'',
+    image:extra.image||null,correction:extra.correction||['',''],supporting:extra.supporting||'',
     primary:extra.primary||'',privatePerson:extra.privatePerson===true,mode,operation:extra.op,
     tips,runs:cues.runs,note:'',reasonHeld:''};
   check(clean(card.primary,550) && clean(card.supporting,550) && Array.isArray(card.correction) &&
@@ -68,6 +70,7 @@ export function publication(c) {
   if(c.supporting)sources.push({name:'Supporting record',url:c.supporting});
   const correction=['pull','correct'].includes(c.context?.action);
   return {id:'editor-'+c.key,kind:'approved',category:c.topic,date:c.context?.date||c.sources.map(s=>s.date).sort().at(-1),
+    ...(c.image?{image:publicImage(c.image)}:{}),
     ...(correction?{correction:{date:c.context.date,text:c.correction}}:{}),
     title:c.title,summary:c.summary,sources};
 }
@@ -75,7 +78,7 @@ function draftBody(issue,card,mode,op) {
   const prefix=norm(issue.body).split('### English\n')[0];
   const hints=norm(issue.body).match(cueMarker)?.[0]||'\n';
   const meta=pack({mode,op,primary:card.primary,privatePerson:card.privatePerson,
-    supporting:card.supporting,correction:card.correction});
+    supporting:card.supporting,correction:card.correction,image:card.image});
   return prefix+'### English\n'+card.title[0]+'\n\n'+card.summary[0]+'\n\n### ਪੰਜਾਬੀ\n'+card.title[1]+'\n\n'+
     card.summary[1]+'\n\n### Decision\nChief Editor console only.\n'+hints+'<!-- tpi-review:'+card.key+':'+card.stamp+
     ' -->\n<!-- tpi-edit:'+meta+' -->';
@@ -87,10 +90,10 @@ async function seal(env,claims) {
 }
 function client(env,fetcher) {
   check(env.GH_ISSUES && /^[\w.-]+\/[\w.-]+$/.test(env.GH_REPOSITORY),503,'unavailable');
-  return async (path,patch)=>{
+  return async (path,patch,method=patch?'PATCH':'GET')=>{
     try{
       const r=await fetcher('https://api.github.com/repos/'+env.GH_REPOSITORY+path,{
-        method:patch?'PATCH':'GET',redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(5500),
+        method,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(5500),
         headers:{'User-Agent':'index-console',Authorization:'Bearer '+env.GH_ISSUES,
           Accept:'application/vnd.github+json','Content-Type':'application/json'},body:patch?JSON.stringify(patch):undefined});
       check(r.ok && !r.redirected,503,'unavailable');
@@ -162,7 +165,7 @@ function edited(c,b) {
   const correction=b.correction??['',''],supporting=b.supporting??'';
   check(Array.isArray(correction) && correction.length===2 && correction.every(s=>clean(s,360)) &&
     clean(supporting,550) && (!supporting || (!c.sources.length && /^https:\/\/[^\s<>\\]+$/.test(supporting))),422);
-  return {...c,title:b.title,summary:b.summary,primary:b.primary,privatePerson:b.privatePerson===true,correction,supporting};
+  return {...c,title:b.title,summary:b.summary,primary:b.primary,privatePerson:b.privatePerson===true,correction,supporting,image:b.image||null};
 }
 async function record(db,c,b,event,digest) {
   await db.batch([
@@ -272,6 +275,7 @@ export async function review(req,path,body,env,id,fetcher) {
   check(Number.isSafeInteger(n) && n>0);
   const url='/issues/'+n;
   if(path==='/api/card')return {card:await load(await api(url),db)};
+  if(path==='/api/photo'){await load(await api(url),db);return photo(db,body)}
   const {op,action}=body;
   check(typeof op==='string' && /^[\w-]{32,64}$/.test(op) &&
     ['saved','held','rejected','queued'].includes(action) && typeof body.note==='string' &&
@@ -295,6 +299,7 @@ export async function review(req,path,body,env,id,fetcher) {
     const row=await session(req,db,id);
     check(row,401,'session');
     const next=action==='saved'?edited(c,body):c;
+    if(action==='saved'||action==='queued')await validateImage(db,n,next.image);
     let content=draftBody(issue,next,action==='rejected'?'held':action,op);
     if(action==='queued'){
       check(c.mode==='saved' && complete(c,body),422);
@@ -309,13 +314,15 @@ export async function review(req,path,body,env,id,fetcher) {
       const generation=await hex(row.generation);
       await deviceControl(api,env,generation);
       const tier=assess(c).tier;
-      const claims={type:'approve',repo,issue:n,key:c.key,stamp:c.stamp,op,generation,tier,
+      const photos=await transferImage(api,db,c);
+      const claims={type:'approve',photos,repo,issue:n,key:c.key,stamp:c.stamp,op,generation,tier,
         revision:c.revision,body:await hex(content),content:await digest(c),checked:body.checks,
         read:body.read===true,typed:body.confirm==='PUBLISH',at:now(),until:Math.min(now()+900,c.expires)};
       content+=command+await seal(env,claims)+' -->';
     }
     const fresh=await api(url);
-    check(bot(fresh) && fresh.body===issue.body && fresh.updated_at===issue.updated_at && now()<c.expires,409);
+    check(bot(fresh) && fresh.number===n && fresh.title===issue.title && fresh.body===issue.body &&
+      ((action==='queued' && c.image) || fresh.updated_at===issue.updated_at) && now()<c.expires,409);
     check((await session(req,db,id))?.session_hash===row.session_hash,401,'session');
     const result=await api(url,{body:content,...(action==='rejected'?{title:'[Rejected] '+c.key}:{})});
     check(result.number===n && norm(result.body)===content,409);
