@@ -151,7 +151,7 @@ header.p360-header { position:relative; z-index:2; padding:0; border:0; backgrou
 }
 .about-seal img { width:72%; height:auto; }
 .about-editorial { line-height:1.72; }
-.about-intro,.about-founder {
+.about-intro,.about-notes {
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
   gap:clamp(1.2rem,4vw,4rem);
@@ -164,20 +164,25 @@ header.p360-header { position:relative; z-index:2; padding:0; border:0; backgrou
   font:600 clamp(1.2rem,2.1vw,1.65rem)/1.48 var(--serif);
 }
 .about-approach { padding-inline-start:1.2rem; border-inline-start:1px solid var(--gold); }
-.about-approach p,.about-founder-copy p { margin:0 0 .9rem; }
+.about-approach p { margin:0 0 .9rem; }
 .about-approach p:last-child { margin:0; }
-.about-founder {
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-block-start:2px solid var(--gold);
+.about-notes {
+  grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+  padding-block:clamp(1.25rem,2.5vw,2rem);
+  border-block-start:1px solid var(--line);
+  color:var(--muted);
 }
-.about-founder h2 { margin:0 0 .85rem; font-size:1.2rem; }
-.about-founder-name {
-  margin:0;
+.about-notes > section { display:block; }
+.about-notes h2 {
+  margin:0 0 .45rem;
+  font:inherit;
+  font-weight:500;
   color:var(--forest);
-  font:700 clamp(1.7rem,3.5vw,3rem)/1.2 var(--serif);
+  letter-spacing:normal;
 }
-.about-founder-role { margin:.45rem 0 0; color:var(--muted); }
+.about-notes strong { font-weight:700; }
+.about-notes p { margin:0; }
+.about-notes a { display:inline-block; margin-block-start:.5rem; font-size:.9375rem; }
 .about-contacts { display:flex; flex-wrap:wrap; gap:.65rem; list-style:none; margin:1.25rem 0 0; padding:0; }
 .about-contacts li { padding:.55rem .8rem; min-width:0; border:1px solid var(--line); background:var(--ivory); }
 .about-contacts span { display:block; color:var(--muted); font-size:.8rem; font-weight:650; }
@@ -185,7 +190,7 @@ header.p360-header { position:relative; z-index:2; padding:0; border:0; backgrou
 @media (max-width:680px) {
   .about-masthead { align-items:start; gap:.85rem; }
   .about-masthead h1 { font-size:clamp(1.8rem,7vw,2.6rem); }
-  .about-intro,.about-founder { grid-template-columns:minmax(0,1fr); }
+  .about-intro,.about-notes { grid-template-columns:minmax(0,1fr); }
 }
 .p360-header svg { width:1.15em; height:1.15em; margin-inline-end:.4em; }
 main :is(h1,h2,h3) { font-family:var(--serif); }
