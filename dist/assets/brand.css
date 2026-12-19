@@ -151,7 +151,7 @@ header.p360-header { position:relative; z-index:2; padding:0; border:0; backgrou
 }
 .about-seal img { width:72%; height:auto; }
 .about-editorial { line-height:1.72; }
-.about-intro,.about-notes {
+.about-intro,.founder-note {
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
   gap:clamp(1.2rem,4vw,4rem);
@@ -166,23 +166,33 @@ header.p360-header { position:relative; z-index:2; padding:0; border:0; backgrou
 .about-approach { padding-inline-start:1.2rem; border-inline-start:1px solid var(--gold); }
 .about-approach p { margin:0 0 .9rem; }
 .about-approach p:last-child { margin:0; }
-.about-notes {
-  grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+.founder-note {
+  display:block;
   padding-block:clamp(1.25rem,2.5vw,2rem);
-  border-block-start:1px solid var(--line);
-  color:var(--muted);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-block-start:2px solid var(--gold);
 }
-.about-notes > section { display:block; }
-.about-notes h2 {
+.founder-note h2 {
   margin:0 0 .45rem;
   font:inherit;
   font-weight:500;
   color:var(--forest);
   letter-spacing:normal;
 }
-.about-notes strong { font-weight:700; }
-.about-notes p { margin:0; }
-.about-notes a { display:inline-block; margin-block-start:.5rem; font-size:.9375rem; }
+.founder-note strong { font-weight:700; }
+.founder-note p { margin:0; max-width:88ch; color:var(--muted); }
+.editorial-policy { padding-inline:clamp(1rem,4vw,3rem); line-height:1.7; }
+.editorial-policy section {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);
+  gap:clamp(1rem,4vw,3rem);
+  padding-block:clamp(1.25rem,3vw,2rem);
+  border-block-end:1px solid var(--line);
+}
+.editorial-policy h2 { margin:0; font-size:clamp(1.2rem,2vw,1.55rem); line-height:1.3; color:var(--forest); }
+.editorial-policy section p { margin:0; max-width:76ch; }
+.policy-links { display:flex; flex-wrap:wrap; gap:.6rem 2rem; margin:1.25rem 0 0; }
 .about-contacts { display:flex; flex-wrap:wrap; gap:.65rem; list-style:none; margin:1.25rem 0 0; padding:0; }
 .about-contacts li { padding:.55rem .8rem; min-width:0; border:1px solid var(--line); background:var(--ivory); }
 .about-contacts span { display:block; color:var(--muted); font-size:.8rem; font-weight:650; }
@@ -190,7 +200,8 @@ header.p360-header { position:relative; z-index:2; padding:0; border:0; backgrou
 @media (max-width:680px) {
   .about-masthead { align-items:start; gap:.85rem; }
   .about-masthead h1 { font-size:clamp(1.8rem,7vw,2.6rem); }
-  .about-intro,.about-notes { grid-template-columns:minmax(0,1fr); }
+  .about-intro,.editorial-policy section { grid-template-columns:minmax(0,1fr); }
+  .editorial-policy section { gap:.45rem; }
 }
 .p360-header svg { width:1.15em; height:1.15em; margin-inline-end:.4em; }
 main :is(h1,h2,h3) { font-family:var(--serif); }

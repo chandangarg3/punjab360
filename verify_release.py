@@ -64,10 +64,15 @@ def verify(root):
         actual[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         if path.suffix==".html":
             html = path.read_text(encoding="utf8")
-            if name in {"en/about.html","pa/about.html","en/sources-corrections.html","pa/sources-corrections.html"}:
+            if path.name in {"about.html", "sources-corrections.html", "editorial-policy.html"}:
                 role = "ਮੁੱਖ ਸੰਪਾਦਕ" if name.startswith("pa/") else "Chief Editor"
-                if role not in html or re.search(r"mailto:|linkedin\.com/in/", html, re.I):
-                    raise ValueError("Private editorial identity or missing editorial role")
+                policy = path.name == "editorial-policy.html"
+                if (role in html) != policy or re.search(r"mailto:|linkedin\.com/in/", html, re.I):
+                    raise ValueError(f"Unexpected editorial disclosure on {name}")
+                if policy and (name in indexable or "data-founder-note" in html):
+                    raise ValueError(f"Policy indexing or byline error on {name}")
+            if "editorial-policy.txt" in html:
+                raise ValueError(f"Legacy policy link on {name}")
             if INTERNAL_COPY.search(html):
                 raise ValueError(f"Internal publication language on {name}")
             noindex = bool(re.search(r'<meta\b[^>]*\bcontent="[^"]*\bnoindex\b', html, re.I))
@@ -88,8 +93,10 @@ def verify(root):
             parsed = References()
             parsed.feed(html)
             pages[name] = parsed
-    if actual!=expected or not {"index.html","pa/index.html","404.html","_headers","robots.txt"} <= actual.keys():
+    if actual!=expected or not {"index.html","pa/index.html","404.html","_headers","robots.txt","en/editorial-policy.html","pa/editorial-policy.html"} <= actual.keys():
         raise ValueError("Static release differs from reviewed inventory")
+    if "editorial-policy.txt" in actual or "/editorial-policy.txt /en/editorial-policy 301" not in (output/"_redirects").read_text().splitlines():
+        raise ValueError("Missing legacy policy redirect")
     if not indexable <= actual.keys():
         raise ValueError("An indexable page is missing")
     sitemap = ET.parse(output/'sitemap.xml').getroot()
