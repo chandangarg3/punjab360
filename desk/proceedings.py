@@ -58,3 +58,17 @@ def checked(links, today, get, flag, documents=DOCUMENTS, records=RECORDS, poste
                        date=posted,title=title,summary=summary,evidence=documents[refs[0][0]][2],
                        sources=[dict(name=name,url=verified[code]+"#page="+str(page))
                                 for code,page,name in refs])
+
+
+def member_guide(links, today, get, flag):
+    """The listing date is the publication date. The rates are from 2015."""
+    documents = {"guide": ("Manual of Acts & Rules concerning Members",
+                           "0f143ad9-3103-4252-9fe6-78a76380e70c.pdf",
+                           "88af9c98b5ddadf5cce85f4f406ed9a2dd935b53632eafec6f8cfa258800fbbb")}
+    records = [("member-pay-2026-12", "politics",
+                [("guide", 12, "Assembly · p. 12"), ("guide", 78, "§ 2A"), ("guide", 80, "§ 3A")],
+                ["Punjab Assembly manual sets out MLA pay and allowances",
+                 "ਵਿਧਾਨ ਸਭਾ ਦੀ ਨਿਯਮਾਵਲੀ ਵਿੱਚ ਵਿਧਾਇਕਾਂ ਦੀ ਤਨਖ਼ਾਹ ਤੇ ਭੱਤਿਆਂ ਦਾ ਵੇਰਵਾ"],
+                ["The manual posted by the Punjab Assembly on 21 December lists a monthly salary of ₹25,000 for MLAs and a separate ₹25,000 monthly allowance for constituency, secretarial and postal facilities. Both rates date to 15 May 2015. The manual does not announce a pay rise or show individual payments.",
+                 "ਪੰਜਾਬ ਵਿਧਾਨ ਸਭਾ ਨੇ 21 ਦਸੰਬਰ ਨੂੰ ਨਿਯਮਾਵਲੀ ਜਾਰੀ ਕੀਤੀ। ਇਸ ਮੁਤਾਬਕ ਵਿਧਾਇਕਾਂ ਦੀ ਮਹੀਨਾਵਾਰ ਤਨਖ਼ਾਹ ₹25,000 ਹੈ। ਹਲਕੇ, ਸਕੱਤਰੇਤ ਅਤੇ ਡਾਕ ਦੀਆਂ ਸਹੂਲਤਾਂ ਲਈ ਵੱਖਰਾ ₹25,000 ਮਹੀਨਾਵਾਰ ਭੱਤਾ ਦਰਜ ਹੈ। ਦੋਵੇਂ ਦਰਾਂ 15 ਮਈ 2015 ਤੋਂ ਲਾਗੂ ਹਨ। ਨਿਯਮਾਵਲੀ ਵਿੱਚ ਕਿਸੇ ਨਵੇਂ ਵਾਧੇ ਦਾ ਐਲਾਨ ਜਾਂ ਵਿਅਕਤੀਗਤ ਭੁਗਤਾਨ ਦਾ ਵੇਰਵਾ ਨਹੀਂ ਹੈ।"])]
+    yield from checked(links, today, get, flag, documents, records, "2026-12-21")

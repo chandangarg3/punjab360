@@ -123,3 +123,8 @@ jobs:
           gh auth setup-git
           git push origin HEAD:approved-preview
           if [[ "$GITHUB_EVENT_NAME" == issue* ]]; then python3 -B desk/mobile_review.py finish; fi
+      - name: Check live scan and story freshness separately
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'push')
+        env:
+          BACKUP_CHECK: ${{ github.event.schedule == '23 0-22/2 * * *' }}
+        run: python3 -B desk/watch.py

@@ -194,6 +194,61 @@
     }
   }
 
+  function sourceLine(item, prefix, className) {
+    const line = element("p", prefix + " · ", className);
+    let count = 0;
+    for (const source of item.sources) {
+      if (!/^https?:\/\//i.test(source.url)) continue;
+      const link = element("a", source.name);
+      link.href = source.url;
+      if (count++) line.append(" · ");
+      line.append(link);
+    }
+    return line;
+  }
+
+  // Keep the static edition without JavaScript. With a feed, the front link and
+  // its destination must select the same dated, public, bilingual story.
+  const mast = panel.dataset.lead && document.querySelector(".mast-headline");
+  const article = panel.dataset.lead && document.querySelector("#lead-story");
+  const leadNode = mast || article;
+  const original = leadNode ? [...leadNode.childNodes] : [];
+  let lastLead;
+  function showLead(items) {
+    if (!leadNode) return panel.dataset.lead;
+    const fallback = items.find(i => i.id === panel.dataset.lead);
+    const current = items.find(i => i.desk && !i.seats?.length && !i.observed &&
+      i.title[0] && i.title[1] && i.summary[0] && i.summary[1] &&
+      (!fallback || i.date > fallback.date)) || fallback;
+    leadNode.hidden = !current;
+    const signature = JSON.stringify(current);
+    if (signature === lastLead) return current?.id;
+    lastLead = signature;
+    if (!current) {
+      leadNode.replaceChildren();
+      return;
+    }
+    if (current === fallback) {
+      leadNode.replaceChildren(...original);
+    } else if (mast) {
+      const arrow = element("span", "↗");
+      arrow.setAttribute("aria-hidden", "true");
+      mast.replaceChildren(current.title[lang] + " ", arrow);
+    } else {
+      const copy = element("div", "");
+      const type = current.kind === "official" ? label("Official update","ਅਧਿਕਾਰਤ ਜਾਣਕਾਰੀ") : label("Newsroom","ਖ਼ਬਰਘਰ");
+      const line = element("p", type + " · ", "news-dateline");
+      const day = element("time", dateLabel(Date.parse(current.date)));
+      day.dateTime = current.date;
+      line.append(day);
+      copy.append(line, element("h2", current.title[lang]), element("p", shortSummary(current.summary[lang])),
+        sourceLine(current, label("Sources","ਸਰੋਤ"), "lead-sources"));
+      article.replaceChildren(copy);
+      if (["prices","borrowing"].includes(current.related)) addImage(article, current);
+    }
+    return current.id;
+  }
+
   function render() {
     const messages = [];
     if (navigator.onLine === false) messages.push(label("Offline", "ਇੰਟਰਨੈੱਟ ਬੰਦ ਹੈ"));
@@ -201,13 +256,14 @@
     const latest = Date.parse(supplement?.checked_at) > (Date.parse(feed?.checked_at) || 0) ? supplement : feed;
     const checked = Date.parse(latest?.checked_at);
     if (Number.isFinite(checked)) {
-      messages.push((latest === supplement ? label("Sources checked","ਸਰੋਤਾਂ ਦੀ ਜਾਂਚ") : feed.cloud ? label("Bulletin updated", "ਬੁਲੇਟਿਨ ਅੱਪਡੇਟ") : label("Feed checked", "ਫੀਡ ਦੀ ਜਾਂਚ")) + " · " + dateLabel(checked, true) + " IST");
+      messages.push(label("Sources checked","ਸਰੋਤਾਂ ਦੀ ਜਾਂਚ") + " · " + dateLabel(checked, true) + " IST");
       const days = Math.floor((Date.now() - checked) / 86400000);
       if (days > 0) messages.push(label(days === 1 ? "1 day ago" : days + " days ago", days + " ਦਿਨ ਪਹਿਲਾਂ"));
       else if (Date.now() - checked > 4*3600000) messages.push(label("Over four hours ago", "ਚਾਰ ਘੰਟਿਆਂ ਤੋਂ ਵੱਧ ਪਹਿਲਾਂ"));
       const unavailable = latest.sources.filter(source => !source.ok);
       if (unavailable.length) messages.push(label("Unavailable at last check", "ਆਖ਼ਰੀ ਜਾਂਚ ਵੇਲੇ ਅਣਉਪਲਬਧ") + " · " + unavailable.map(s => s.name).join(", "));
     }
+    const withdrawn = new Set([...(feed?.withdrawn || []), ...(supplement?.withdrawn || [])]);
     const seen = new Set();
     const updates = [...(feed?.items || [])];
     for (const extra of supplement?.items || []) {
@@ -226,6 +282,7 @@
     }
     const items = [...briefs.map(b => series && b.id === series.id ? series : b),
       ...updates.filter(i => !briefs.some(b => b.id === i.id))].filter(item =>
+      !withdrawn.has(item.id) && !item.verification &&
       ["official", "approved"].includes(item.kind) && Object.hasOwn(categories, item.category) && item.title?.[lang] && item.summary?.[lang] &&
       item.sources?.some(source => /^https?:\/\//i.test(source.url)) && Number.isFinite(Date.parse(item.date))
     ).filter(item => {
@@ -234,13 +291,16 @@
       seen.add(key);
       return true;
     }).sort((a, b) => b.date.localeCompare(a.date));
+    const leadId = showLead(items);
+    const newest = items.find(item => !item.observed && (!limit || !item.seats?.length));
+    if (newest) messages.unshift(label("Latest story", "ਤਾਜ਼ਾ ਖ਼ਬਰ") + " · " + dateLabel(Date.parse(newest.date)));
     updateFilters(items);
     if (!items.length && feed) messages.push(label("No updates available for this edition.", "ਇਸ ਐਡੀਸ਼ਨ ਲਈ ਕੋਈ ਅਪਡੇਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।"));
     const nextStatus = messages.join(" · ");
     if (status.textContent !== nextStatus) status.textContent = nextStatus;
     // The edition already carries the lead above the list. A topic filter must
     // still find it, even if that is the only record in its category.
-    const remaining = items.filter(item => !panel.dataset.lead || item.id !== panel.dataset.lead);
+    const remaining = items.filter(item => !leadId || item.id !== leadId);
     const visible = limit > 0 ? remaining.filter(item => !item.seats?.length).slice(0, limit)
       : category === "all" ? remaining : items.filter(item => item.category === category);
     const signature = JSON.stringify(visible);
@@ -254,16 +314,7 @@
       const observed = item.observed ? label("First checked ","ਪਹਿਲੀ ਜਾਂਚ ") : "";
       card.append(element("p", categories[item.category][lang] + " · " + observed + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),
         element("h3", item.title[lang]), element("p", shortSummary(item.summary[lang])));
-      const sources = element("p", type + " · ", "news-meta news-sources");
-      let count = 0;
-      for (const source of item.sources) {
-        if (!/^https?:\/\//i.test(source.url)) continue;
-        const link = element("a", source.name);
-        link.href = source.url;
-        if (count++) sources.append(" · ");
-        sources.append(link);
-      }
-      card.append(sources);
+      card.append(sourceLine(item, type, "news-meta news-sources"));
       if (Object.hasOwn(contextLinks, item.related)) {
         const [target, english, punjabi] = contextLinks[item.related];
         const context = element("a", label(english, punjabi) + " →", "news-context");

@@ -112,6 +112,7 @@ def assembly(raw, today, review, get, disputed=None):
         review.append(review_entry(ASSEMBLY, "politics", today.isoformat(), "Check revised Assembly record", url))
 
     yield from proceedings.checked(listing.links, today, get, flag)
+    yield from proceedings.member_guide(listing.links, today, get, flag)
     cards = {}
     for url, title, day in listing.links[:40]:
         if not recent(day, today) or not PDF.fullmatch(url):
@@ -408,6 +409,15 @@ def run(root, now, *, editorial_holds=()):
                             [r for r in cards if r["id"] not in held], now.date(), disputed)
     seen = {s["url"] for card in items for s in card["sources"]}
     review = [r for r in review if r["url"] not in seen]
+    previous = {row["id"]: row for row in prev["items"]}
+    changed = sum(row != previous.get(row["id"]) for row in items)
+    topics = ", ".join(f"{topic} {sum(r['topic'] == topic for r in review)}"
+                       for topic in ("elections", "politics", "economy", "statistics"))
+    result = (f"Changed public stories {changed} · Active holds {len(held)} · Private leads by topic · {topics}")
+    print(result)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as summary:
+            summary.write("\n"+result+"\n\n")
     report(review, health, warnings, now)
     print("RESULT", len(cards), "qualified records,", len(review), "private review leads,", len(warnings), "held changes")
     if not any(h["ok"] for h in health if h["name"] in (ASSEMBLY,RBI,MOSPI)):

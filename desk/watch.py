@@ -1,0 +1,87 @@
+"""Read-only publication checks. No credentials, model calls or public writes."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+import json
+import os
+
+from sources import ASSEMBLY, MOSPI, RBI, fetch
+
+SITE = "https://the-punjab-index.cg1.workers.dev/"
+IST = timezone(timedelta(hours=5, minutes=30))
+TOPICS = ("politics", "economy", "elections", "statistics")
+
+
+def feed(raw):
+    prefix = b"window.punjabNews = "
+    if not raw.startswith(prefix) or not raw.rstrip().endswith(b";"):
+        raise ValueError("Invalid public bulletin")
+    return json.loads(raw[len(prefix):].rstrip()[:-1])
+
+
+def inspect(desk, edge, now):
+    today = now.astimezone(IST).date()
+    lines, faults = [], []
+    if edge.get("trigger") != "cloudflare-alarm" or not desk.get("cloud"):
+        raise ValueError("Unknown publication channel")
+    for name, data, hours in (("Cloudflare", edge, 5), ("Published desk", desk, 18)):
+        checked = datetime.fromisoformat(data["checked_at"].replace("Z", "+00:00"))
+        if checked.tzinfo is None or not -timedelta(minutes=5) <= now-checked <= timedelta(hours=hours):
+            faults.append(f"{name} check outside its {hours}-hour window")
+        health = data.get("health", data["sources"])
+        ok = {s["name"] for s in health if s.get("ok") is True}
+        if not ok.intersection({ASSEMBLY, RBI, MOSPI}):
+            faults.append(f"{name} has no healthy official source")
+        lines.append(f"{name} checked {checked.astimezone(IST):%d %b %Y %H:%M} IST · {len(ok)}/{len(health)} sources healthy")
+
+    held = set(desk.get("withdrawn", [])) | set(edge.get("withdrawn", []))
+    rows = desk["items"] + [r for r in edge["items"] if r.get("desk") and r.get("kind") == "official"
+                            and r.get("related") in ("prices", "borrowing", "assembly")]
+    dates = {}
+    for row in rows:
+        if (row["id"] in held or row.get("verification") or row.get("observed") or row.get("seats")
+                or row["kind"] not in ("official", "approved") or row.get("category") not in TOPICS):
+            continue
+        if not all(len(row[k]) == 2 and all(row[k]) for k in ("title", "summary")) or not any(
+                s["url"].startswith("https://") for s in row["sources"]):
+            faults.append("Incomplete bilingual story or citation")
+            continue
+        day = date.fromisoformat(row["date"])
+        if day > today:
+            faults.append("Future publication date")
+            continue
+        topic = row["category"]
+        dates[topic] = max(dates.get(topic, day), day)
+    newest = max(dates.values(), default=None)
+    lines.append("Most recent eligible story · " + (str(newest) if newest else "none"))
+    lines.append("Bulletin dates · " + " · ".join(f"{k} {dates.get(k, '—')}" for k in TOPICS))
+    stale = newest is None or (today - newest).days >= 2
+    if stale:
+        lines.append("Editorial attention needed. Check private leads and original records. Never redate older stories.")
+    return lines, faults, stale
+
+
+def main():
+    now = datetime.now(IST)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a, b = pool.map(fetch, [SITE+"newsroom-feed.js", SITE+"newsroom-live.json"])
+        lines, faults, stale = inspect(feed(a), json.loads(b), now)
+    except Exception as exc:
+        lines, faults, stale = [], ["Unable to verify the live bulletin and cloud scan ("+type(exc).__name__+")"], False
+    report = "### Live publication check\n\n" + "\n\n".join(lines + faults)
+    print(report)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as out:
+            out.write("\n"+report+"\n")
+    for fault in faults:
+        print("::error::"+fault)
+    # Only the backup check goes red for ageing copy, once in the morning.
+    # Never block publication or invalidate a primary scan over a quiet day.
+    alert = stale and os.getenv("BACKUP_CHECK") == "true" and 7 <= now.hour < 9
+    if stale:
+        print(("::error::" if alert else "::warning::")+"No fresh public story for two or more IST calendar days")
+    return int(bool(faults) or alert)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
