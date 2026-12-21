@@ -236,7 +236,8 @@
       mast.replaceChildren(current.title[lang] + " ", arrow);
     } else {
       const copy = element("div", "");
-      const type = current.kind === "official" ? label("Official update","ਅਧਿਕਾਰਤ ਜਾਣਕਾਰੀ") : label("Newsroom","ਖ਼ਬਰਘਰ");
+      const type = current.kind === "official" ? label("Official update","ਅਧਿਕਾਰਤ ਜਾਣਕਾਰੀ") : current.kind === "corroborated" ?
+        label("Cross-checked report", "ਦੋ ਸਰੋਤਾਂ ਤੋਂ ਜਾਂਚੀ ਖ਼ਬਰ") : label("Newsroom","ਖ਼ਬਰਘਰ");
       const line = element("p", type + " · ", "news-dateline");
       const day = element("time", dateLabel(Date.parse(current.date)));
       day.dateTime = current.date;
@@ -283,7 +284,7 @@
     const items = [...briefs.map(b => series && b.id === series.id ? series : b),
       ...updates.filter(i => !briefs.some(b => b.id === i.id))].filter(item =>
       !withdrawn.has(item.id) && !item.verification &&
-      ["official", "approved"].includes(item.kind) && Object.hasOwn(categories, item.category) && item.title?.[lang] && item.summary?.[lang] &&
+      (["official", "approved"].includes(item.kind) || (item.kind === "corroborated" && item.desk && item.sources?.length === 2)) && Object.hasOwn(categories, item.category) && item.title?.[lang] && item.summary?.[lang] &&
       item.sources?.some(source => /^https?:\/\//i.test(source.url)) && Number.isFinite(Date.parse(item.date))
     ).filter(item => {
       const key = item.sources.find(source => /^https?:\/\//i.test(source.url)).url;
@@ -309,7 +310,8 @@
     const fragment = document.createDocumentFragment();
     for (const item of visible) {
       const card = document.createElement("div");
-      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
+      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : item.kind === "corroborated" ?
+        label("Cross-checked report", "ਦੋ ਸਰੋਤਾਂ ਤੋਂ ਜਾਂਚੀ ਖ਼ਬਰ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
       addImage(card, item);
       const observed = item.observed ? label("First checked ","ਪਹਿਲੀ ਜਾਂਚ ") : "";
       card.append(element("p", categories[item.category][lang] + " · " + observed + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),

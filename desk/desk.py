@@ -1,4 +1,4 @@
-"""Only validated official records can enter automatic publication."""
+"""Publish validated official records and narrowly corroborated public facts."""
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from hashlib import sha256
@@ -16,6 +16,7 @@ from sources import ABP, ABP_STATE, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fe
 from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
 import prices
 import proceedings
+import operations
 import corroborate
 
 
@@ -219,6 +220,12 @@ def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
     general = next((r for r in candidates if r.get("related")=="prices"),None)
     if general:
         try:
+            candidates.append(prices.services_card(general, get, known or {}, today))
+            health.append(dict(name=prices.SERVICES,ok=True))
+        except Exception:
+            health.append(dict(name=prices.SERVICES,ok=False))
+            review.append(review_entry(MOSPI,"statistics",today.isoformat(),"Check health and education indices",prices.PORTAL))
+        try:
             candidates.append(prices.food_card(general,get,known or {},today))
             health.append(dict(name=prices.FOOD,ok=True))
         except Exception:
@@ -294,7 +301,7 @@ def report(review, health, warnings, now):
              " · ".join(h["name"] + (" ✓" if h["ok"] else " unavailable") for h in health),
              *warnings, "### Editorial review",
              "Open the original records. A possible match is a lead. Check independence, dates, geography and conflicting figures. Verify sensitive claims separately before release.",
-             "Media stays private pending authenticated review. The publication workflow accepts official records only.",
+             "Only checked official records and corroborated fact templates can publish. Private leads and draft text stay here.",
              "|Published|Topic|Evidence|ID|Review|Possible match|","|---|---|---|---|---|---|"]
     start = len(lines) - 2
     by_id = {r["ref"]:r for r in review}
@@ -407,6 +414,7 @@ def run(root, now, *, editorial_holds=()):
     held.update(r["id"] for r in prev["items"] if r.get("verification"))
     items, warnings = merge([r for r in prev["items"] if r["id"] not in held],
                             [r for r in cards if r["id"] not in held], now.date(), disputed)
+    items = operations.publish(items, evidence, health, now.date(), RISK, held, warnings)
     seen = {s["url"] for card in items for s in card["sources"]}
     review = [r for r in review if r["url"] not in seen]
     previous = {row["id"]: row for row in prev["items"]}
@@ -423,7 +431,7 @@ def run(root, now, *, editorial_holds=()):
     if not any(h["ok"] for h in health if h["name"] in (ASSEMBLY,RBI,MOSPI)):
         raise RuntimeError("Official sources unavailable. Preserving last edition.")
     last = datetime.fromisoformat(prev["checked_at"]).astimezone(IST)
-    if items != prev["items"] or held != set(prev.get("withdrawn",[])) or (now-last) >= timedelta(hours=12):
+    if items != prev["items"] or held != set(prev.get("withdrawn",[])) or (now-last) >= operations.REFRESH:
         data = dict(cloud=True, checked_at=now.isoformat(timespec="seconds"), sources=health, items=items, withdrawn=sorted(held))
         payload = "window.punjabNews = " + json.dumps(data, ensure_ascii=True, separators=(",",":")).replace("<","\\u003c") + ";\n"
         file.write_bytes(payload.encode("ascii"))

@@ -1,5 +1,6 @@
 """Indian CPI, 2024 base. One authority, checked against underlying index levels."""
 import calendar
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 import re
@@ -44,37 +45,69 @@ def annual_rate(row, earlier):
 
 
 FOOD = "MoSPI · Food and beverages"
+SERVICES = "MoSPI · Health and education"
+
+
+def division_url(month, code):
+    return ("https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024"
+            f"&year={month.year}&month_code={month.month}&state_code=28&division_code={code}&limit=10")
 
 
 def food_url(month):
-    return ("https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024"
-            f"&year={month.year}&month_code={month.month}&state_code=28&division_code=1&limit=10")
+    return division_url(month, 1)
 
 
-def food_rows(raw, month):
+def division_rows(raw, month, code="01", division="Food and beverages"):
     # Read only the three division totals. Never total the individual products.
     data = json.loads(raw)
     if data["statusCode"] is not True or data["meta_data"]["page"] != 1:
-        raise ValueError("Missing food index")
+        raise ValueError("Missing division index")
     rows = {}
     for r in data["data"]:
         if any(r[k] is not None for k in ("group","class","sub_class","item")):
             continue
         if (r["series"] != "Current" or r["base_year"] != "2024" or r["state"] != "Punjab"
-                or r["division"] != "Food and beverages" or r["code"] != "01"
+                or r["division"] != division or r["code"] != code
                 or r["year"] != str(month.year) or r["month"] != calendar.month_name[month.month]
                 or r["imputation"] is not None or r["sector"] in rows):
-            raise ValueError("Unexpected food index")
+            raise ValueError("Unexpected division index")
         rows[r["sector"]] = r
     if set(rows) != {"Combined","Rural","Urban"}:
         raise ValueError("Missing sector")
     return rows
 
 
+def services_card(general, get, known, today):
+    """One statistical origin. Reconcile each annual rate with both underlying indices."""
+    month = date.fromisoformat(general["period"]+"-01")
+    earlier = month.replace(year=month.year-1)
+    requests = [(m, code, name) for code, name in ((6, "Health"), (10, "Education services"))
+                for m in (month, earlier)]
+    urls = [division_url(m, code) for m, code, _ in requests]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows = [division_rows(raw, m, f"{code:02}", name)
+                for raw, (m, code, name) in zip(pool.map(get, urls), requests)]
+    rates = [annual_rate(rows[i][sector], rows[i+1][sector])
+             for i in (0, 2) for sector in ("Combined", "Rural", "Urban")]
+    if general["period"] == "2026-11" and rates != list(map(Decimal, ("2.51","2.01","3.22","4.04","2.50","5.38"))):
+        raise ValueError("Revised November service indices")
+    health, rural_h, urban_h, education, rural_e, urban_e = rates
+    evidence = json.dumps([[series[s]["index"] for s in ("Combined","Rural","Urban")] for series in rows])
+    slug = "pb-services-"+general["period"]
+    return dict(id=slug, period=general["period"], date=known.get(slug,today.isoformat()), observed=True,
+                category="statistics", kind="official", related="services", evidence=sha256(evidence.encode()).hexdigest(),
+                title=[f"Punjab health and education prices in {month:%B %Y}",
+                       f"{MONTHS[month.month-1]} {month.year} ਵਿੱਚ ਪੰਜਾਬ ’ਚ ਸਿਹਤ ਅਤੇ ਸਿੱਖਿਆ ਦੀਆਂ ਕੀਮਤਾਂ"],
+                summary=[f"Compared with a year earlier, Punjab’s education services price index changed by {education:.2f}% and its health index by {health:.2f}%. The education figures were {urban_e:.2f}% in urban areas and {rural_e:.2f}% in rural areas. For health, they were {urban_h:.2f}% and {rural_h:.2f}%. These are changes in consumer prices, not government spending.",
+                         f"ਇੱਕ ਸਾਲ ਪਹਿਲਾਂ ਦੇ ਮੁਕਾਬਲੇ ਪੰਜਾਬ ਵਿੱਚ ਸਿੱਖਿਆ ਸੇਵਾਵਾਂ ਦੇ ਮੁੱਲ ਸੂਚਕ ਅੰਕ ਵਿੱਚ {education:.2f}% ਤੇ ਸਿਹਤ ਦੇ ਸੂਚਕ ਅੰਕ ਵਿੱਚ {health:.2f}% ਬਦਲਾਅ ਆਇਆ। ਸਿੱਖਿਆ ਲਈ ਸ਼ਹਿਰਾਂ ਵਿੱਚ ਇਹ ਦਰ {urban_e:.2f}% ਅਤੇ ਪਿੰਡਾਂ ਵਿੱਚ {rural_e:.2f}% ਸੀ। ਸਿਹਤ ਲਈ ਇਹ ਦਰਾਂ ਕ੍ਰਮਵਾਰ {urban_h:.2f}% ਤੇ {rural_h:.2f}% ਸਨ। ਇਹ ਅੰਕੜੇ ਖਪਤਕਾਰ ਕੀਮਤਾਂ ਦੇ ਹਨ, ਸਰਕਾਰੀ ਖ਼ਰਚੇ ਦੇ ਨਹੀਂ।"],
+                sources=[dict(name=f"MoSPI · {name} {m.year}", url=url)
+                         for url,(m,_,name) in zip(urls,requests)])
+
+
 def food_card(general, get, known, today):
     month = date.fromisoformat(general["period"]+"-01")
     earlier = month.replace(year=month.year-1)
-    current, prior = (food_rows(get(food_url(m)),m) for m in (month,earlier))
+    current, prior = (division_rows(get(food_url(m)),m) for m in (month,earlier))
     all_pb, rural, urban = [annual_rate(current[s],prior[s]) for s in ("Combined","Rural","Urban")]
     if general["period"] == "2026-11" and (all_pb,rural,urban) != tuple(map(Decimal,("7.86","7.18","8.83"))):
         raise ValueError("Revised November series")

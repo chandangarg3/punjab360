@@ -23,7 +23,7 @@ def inspect(desk, edge, now):
     lines, faults = [], []
     if edge.get("trigger") != "cloudflare-alarm" or not desk.get("cloud"):
         raise ValueError("Unknown publication channel")
-    for name, data, hours in (("Cloudflare", edge, 5), ("Published desk", desk, 18)):
+    for name, data, hours in (("Cloudflare", edge, 5), ("Published desk", desk, 6)):
         checked = datetime.fromisoformat(data["checked_at"].replace("Z", "+00:00"))
         if checked.tzinfo is None or not -timedelta(minutes=5) <= now-checked <= timedelta(hours=hours):
             faults.append(f"{name} check outside its {hours}-hour window")
@@ -39,7 +39,7 @@ def inspect(desk, edge, now):
     dates = {}
     for row in rows:
         if (row["id"] in held or row.get("verification") or row.get("observed") or row.get("seats")
-                or row["kind"] not in ("official", "approved") or row.get("category") not in TOPICS):
+                or row["kind"] not in ("official", "approved", "corroborated") or row.get("category") not in TOPICS):
             continue
         if not all(len(row[k]) == 2 and all(row[k]) for k in ("title", "summary")) or not any(
                 s["url"].startswith("https://") for s in row["sources"]):

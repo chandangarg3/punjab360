@@ -38,7 +38,7 @@ class WatchTests(unittest.TestCase):
         self.edge["checked_at"] = (self.now-timedelta(hours=6)).isoformat()
         self.assertEqual(self.check(), (["Cloudflare check outside its 5-hour window"], False))
         self.edge["health"] = []
-        self.desk["checked_at"] = (self.now-timedelta(hours=19)).isoformat()
+        self.desk["checked_at"] = (self.now-timedelta(hours=6, minutes=1)).isoformat()
         self.assertEqual(len(self.check()[0]), 3)
 
     def test_incomplete_or_future_copy(self):
