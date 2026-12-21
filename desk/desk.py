@@ -15,6 +15,7 @@ from notices import NoticeLinks, PDF
 from sources import ABP, ABP_STATE, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fetch
 from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
 import prices
+import reports
 import proceedings
 import operations
 import corroborate
@@ -219,6 +220,12 @@ def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
         health.append(dict(name=source, ok=ok))
     general = next((r for r in candidates if r.get("related")=="prices"),None)
     if general:
+        try:
+            candidates.append(reports.trend(general, get, known or {}, today))
+            health.append(dict(name=reports.NAME,ok=True))
+        except Exception:
+            health.append(dict(name=reports.NAME,ok=False))
+            review.append(review_entry(MOSPI,"statistics",today.isoformat(),"Check rolling CPI indices",prices.PORTAL))
         try:
             candidates.append(prices.services_card(general, get, known or {}, today))
             health.append(dict(name=prices.SERVICES,ok=True))

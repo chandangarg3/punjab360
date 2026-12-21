@@ -1,0 +1,39 @@
+.essay-links{margin:1.75rem 0;border-block:1px solid #c5a15a;padding:.95rem 0 1.2rem}
+.essay-links h2,.dispatch-meta{font:700 .93rem/1.55 Manrope,sans-serif;color:#705020;margin:0 0 .75rem}
+.essay-links>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1.1rem}
+.essay-links a{display:block;padding-left:1rem;border-left:3px solid #c5a15a;font:700 1.31rem/1.25 "Source Serif 4",serif;text-decoration:none;color:#123d3c}
+.essay-links a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.17em}
+.dispatch .dispatch-deck{font-size:clamp(1.15rem,1.6vw,1.4rem);max-width:65ch;line-height:1.5}
+.dispatch-record{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(15rem,1fr);gap:1.5rem;margin:1.5rem 0;align-items:center}
+.dispatch-record figure{margin:0}
+.dispatch-record img{display:block;width:100%;height:auto}
+.dispatch-record figcaption,.record-refs{font-size:.83rem;line-height:1.55;margin:.5rem 0 0}
+.dispatch-record aside{background:#123d3c;color:#f7f2e8;padding:clamp(1rem,2.3vw,2rem);border-top:3px solid #e6bf73}
+.dispatch-record aside a{color:#f7f2e8;font-size:.87rem}
+.dispatch-record dl{display:block;background:transparent;color:#f7f2e8;border:0;padding:0}
+.dispatch-record dl>div{display:flex;flex-direction:column-reverse;padding:.8rem 0;border-top:1px solid #ffffff46}
+.dispatch-record dt,.dispatch-record dd{border:0;background:transparent;padding:0}
+.dispatch-record dd{margin:0;color:#e6bf73;font:700 clamp(1.9rem,3vw,2.65rem)/1.26 "Source Serif 4",serif}
+.dispatch-copy{max-width:45rem;margin:2.25rem auto 3rem;font:400 1.24rem/1.75 "Source Serif 4",serif}
+.dispatch-copy p{max-width:none;font:inherit;margin:0 0 1.15em}
+.dispatch-copy h2{margin:1.55em 0 .5em}
+:lang(pa):is(.dispatch-copy,.essay-links a,.essay-links h2,.dispatch-meta){font-family:"Noto Sans Gurmukhi",sans-serif;line-height:1.75}
+.record-panel{margin:1.3rem 0;border-top:2px solid #c5a15a;padding:1.1rem;background:#fffdf7}
+.record-panel h2{margin:0}
+.record-panel table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.record-panel :is(td,th){padding:.6rem .45rem;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid #123d3c32}
+.record-panel tbody th{font-weight:600}
+.record-bar{display:block;height:.4rem;margin-top:.3rem;background:#28634f}
+.record-bar.negative{background:#934522}
+.record-panel tr:is(:hover,:focus-within){background:#123d3c0d}
+.record-note{border-top:1px solid #cdc5b3;padding:.8rem 0}
+.record-note summary{cursor:pointer;font-weight:700;color:#123d3c}
+@media(max-width:760px){
+ .dispatch-record{grid-template-columns:1fr;gap:.75rem}
+ .dispatch-record dl{display:grid;grid-template-columns:repeat(2,1fr);gap:.65rem;margin:.7rem 0}
+ .dispatch-record dd{font-size:1.65rem}
+ .dispatch-copy{font-size:1.13rem}
+ .record-panel{padding:.7rem .3rem}
+ .record-panel :is(td,th){font-size:clamp(.72rem,3.1vw,.9rem);padding:.5rem .1rem}
+ .record-panel .record-refs{font-size:.78rem}
+}

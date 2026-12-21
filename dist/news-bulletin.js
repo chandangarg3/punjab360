@@ -14,6 +14,7 @@
     statistics: ["Statistics", "ਅੰਕੜੇ"],
   };
   const contextLinks = {
+    "price-trend": ["numbers.html#prices", "See the five-month comparison", "ਪੰਜ ਮਹੀਨਿਆਂ ਦੀ ਤੁਲਨਾ ਵੇਖੋ"],
     borrowing: ["state-debt.html", "How Punjab’s debt is measured", "ਪੰਜਾਬ ਦੇ ਕਰਜ਼ੇ ਦਾ ਹਿਸਾਬ"],
     assembly: ["assembly-members.html", "Assembly records", "ਵਿਧਾਨ ਸਭਾ ਦੇ ਰਿਕਾਰਡ"],
     prices: ["numbers.html#prices", "Compare inflation rates", "ਮਹਿੰਗਾਈ ਦਰਾਂ ਦੀ ਤੁਲਨਾ ਕਰੋ"],
