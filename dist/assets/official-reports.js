@@ -25,8 +25,20 @@
     });
     return p;
   }
-  const date = (value, day) => new Intl.DateTimeFormat(t('en-IN','pa-IN'),
-    {day:day?'numeric':undefined, month:'short',year:'numeric', timeZone:'UTC'}).format(new Date(value));
+  const months = 'ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈਲ ਮਈ ਜੂਨ ਜੁਲਾਈ ਅਗਸਤ ਸਤੰਬਰ ਅਕਤੂਬਰ ਨਵੰਬਰ ਦਸੰਬਰ'.split(' ');
+  function date(value, day) {
+    const [year,month,d] = value.split('-').map(Number);
+    if (pa) return (day ? d+' ' : '')+months[month-1]+' '+year;
+    return new Intl.DateTimeFormat('en-IN',{day:day?'numeric':undefined, month:'short',
+      year:'numeric', timeZone:'UTC'}).format(new Date(value));
+  }
+  function note(row) {
+    const detail = el('details',undefined,'record-note');
+    const stamp = row.observed ? t('First recorded','ਪਹਿਲੀ ਵਾਰ ਦਰਜ') : t('Dated','ਮਿਤੀ');
+    detail.append(el('summary',row.title[+pa]),el('small',stamp+' · '+date(row.date,true)),
+      el('p',row.summary[+pa]),refs(row));
+    return detail;
+  }
   const prices = document.getElementById('prices');
   function filterable(node,topic,year) {
     if (!prices) return;
@@ -75,6 +87,13 @@
         el('p', t('Annual change in the consumer price index, base 2024. Each bar measures the size of the change from the same month a year earlier. The latest values may be revised.',
           'ਖਪਤਕਾਰ ਮੁੱਲ ਸੂਚਕ ਅੰਕ ਵਿੱਚ ਸਾਲਾਨਾ ਬਦਲਾਅ, ਆਧਾਰ 2024। ਹਰ ਪੱਟੀ ਪਿਛਲੇ ਸਾਲ ਦੇ ਉਸੇ ਮਹੀਨੇ ਨਾਲੋਂ ਬਦਲਾਅ ਦਾ ਆਕਾਰ ਦੱਸਦੀ ਹੈ। ਤਾਜ਼ਾ ਅੰਕੜਿਆਂ ਵਿੱਚ ਸੋਧ ਹੋ ਸਕਦੀ ਹੈ।')),
         grid, refs(trend));
+      for (const series of ['food','services']) {
+        const latest = records(series,'api.mospi.gov.in').find(r => r.period === trend.period);
+        if (!latest) continue;
+        const details = note(latest);
+        filterable(details,'prices',latest.period.slice(0,4));
+        panel.append(details);
+      }
       prices.replaceWith(panel);
     }
   }
@@ -106,12 +125,6 @@
     const recordsList = records('assembly','cms.neva.gov.in');
     if (!recordsList.length) return;
     house.append(el('h2',t('From the Assembly record','ਵਿਧਾਨ ਸਭਾ ਦੀ ਕਾਰਵਾਈ ਵਿੱਚੋਂ')));
-    for (const row of recordsList) {
-      const detail = el('details',undefined,'record-note');
-      const stamp = row.observed ? t('First recorded','ਪਹਿਲੀ ਵਾਰ ਦਰਜ') : t('Dated','ਮਿਤੀ');
-      detail.append(el('summary',row.title[+pa]),el('small',stamp+' · '+date(row.date,true)),
-        el('p',row.summary[+pa]),refs(row));
-      house.append(detail);
-    }
+    for (const row of recordsList) house.append(note(row));
   }
 })();
