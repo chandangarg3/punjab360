@@ -62,10 +62,6 @@ def inspect(desk, edge, now):
     return lines, faults, stale
 
 
-class DeploymentPending(RuntimeError):
-    pass
-
-
 def published(expected=None):
     """Give a just-pushed release a short window to propagate. Only trust live data."""
     for delay in (0, 5, 10, 15):
@@ -78,7 +74,17 @@ def published(expected=None):
         except (ValueError, KeyError, OSError):
             if delay == 15:
                 raise
-    raise DeploymentPending("Cloudflare is still serving an older bulletin after 30 seconds of retries")
+    # Return the live snapshot even during a rollout. Its own age, holds and
+    # official-source health must still pass the same checks.
+    return desk
+
+
+def delivery(desk, expected, now):
+    if expected is None or datetime.fromisoformat(desk["checked_at"]) >= expected:
+        return [], []
+    if now - expected < timedelta(minutes=5):
+        return ["::warning::Cloudflare deployment pending. Verify the live snapshot on the next check."], []
+    return [], ["Cloudflare is behind an earlier published bulletin"]
 
 
 def main():
@@ -93,8 +99,9 @@ def main():
             desk = published(expected)
             now = datetime.now(IST)
             lines, faults, stale = inspect(desk, json.loads(edge.result()), now)
-    except DeploymentPending as exc:
-        lines, faults, stale = [], [str(exc)], False
+            notes, errors = delivery(desk, expected, now)
+            lines.extend(notes)
+            faults.extend(errors)
     except Exception as exc:
         lines, faults, stale = [], ["Unable to verify the live bulletin and cloud scan ("+type(exc).__name__+")"], False
     report = "### Live publication check\n\n" + "\n\n".join(lines + faults)

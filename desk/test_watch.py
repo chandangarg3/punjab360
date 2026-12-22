@@ -62,9 +62,15 @@ class WatchTests(unittest.TestCase):
             self.assertEqual(watch.published(self.now),self.desk)
             self.assertEqual(pause.call_count,2)
         with patch.object(watch, "sleep"), patch.object(watch, "fetch",return_value=snapshot(1)) as get:
-            with self.assertRaises(watch.DeploymentPending):
-                watch.published(self.now)
+            live = watch.published(self.now)
+            self.assertTrue(watch.delivery(live,self.now,self.now)[0])
+            self.assertFalse(watch.delivery(live,self.now,self.now)[1])
+            self.assertTrue(watch.delivery(live,self.now,self.now+timedelta(minutes=5))[1])
+            self.assertEqual(watch.delivery(self.desk,self.now,self.now),([],[]))
             self.assertEqual(get.call_count,4)
+        with patch.object(watch,"sleep"), patch.object(watch,"fetch",return_value=snapshot(7)):
+            stale = watch.published(self.now)
+            self.assertIn("Published desk check outside its 6-hour window",inspect(stale,self.edge,self.now)[1])
 
     def test_morning_freshness_alert_is_separate_from_primary_scan(self):
         with patch.object(watch, "datetime") as clock, patch.object(watch, "fetch", return_value=b"{}"), \
