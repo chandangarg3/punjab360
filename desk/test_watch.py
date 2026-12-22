@@ -1,5 +1,6 @@
 """Synthetic publication clock and bilingual safety checks."""
 from datetime import datetime, timedelta
+import json
 import unittest
 from unittest.mock import patch
 
@@ -52,10 +53,23 @@ class WatchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             watch.feed(b'window.punjabNews = {};alert(1);')
 
+    def test_wait_for_published_snapshot(self):
+        def snapshot(hours):
+            return b"window.punjabNews = " + json.dumps(dict(
+                self.desk,checked_at=(self.now-timedelta(hours=hours)).isoformat())).encode() + b";"
+        with patch.object(watch, "sleep") as pause, patch.object(
+                watch, "fetch", side_effect=[snapshot(7),OSError(),snapshot(0)]):
+            self.assertEqual(watch.published(self.now),self.desk)
+            self.assertEqual(pause.call_count,2)
+        with patch.object(watch, "sleep"), patch.object(watch, "fetch",return_value=snapshot(1)) as get:
+            with self.assertRaises(watch.DeploymentPending):
+                watch.published(self.now)
+            self.assertEqual(get.call_count,4)
+
     def test_morning_freshness_alert_is_separate_from_primary_scan(self):
         with patch.object(watch, "datetime") as clock, patch.object(watch, "fetch", return_value=b"{}"), \
              patch.object(watch, "feed"), patch.object(watch, "inspect", return_value=([], [], True)), \
-             patch.dict(watch.os.environ, {"BACKUP_CHECK": "true", "GITHUB_STEP_SUMMARY": ""}), \
+             patch.dict(watch.os.environ, {"BACKUP_CHECK": "true", "GITHUB_STEP_SUMMARY": "", "GITHUB_ACTIONS":"false"}), \
              patch("builtins.print"):
             clock.now.return_value = self.now.replace(hour=8)
             self.assertEqual(watch.main(), 1)

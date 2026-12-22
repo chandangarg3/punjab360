@@ -3,6 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 import json
 import os
+from pathlib import Path
+from time import sleep
 
 from sources import ASSEMBLY, MOSPI, RBI, fetch
 
@@ -60,12 +62,39 @@ def inspect(desk, edge, now):
     return lines, faults, stale
 
 
+class DeploymentPending(RuntimeError):
+    pass
+
+
+def published(expected=None):
+    """Give a just-pushed release a short window to propagate. Only trust live data."""
+    for delay in (0, 5, 10, 15):
+        if delay:
+            sleep(delay)
+        try:
+            desk = feed(fetch(SITE+"newsroom-feed.js"))
+            if expected is None or datetime.fromisoformat(desk["checked_at"]) >= expected:
+                return desk
+        except (ValueError, KeyError, OSError):
+            if delay == 15:
+                raise
+    raise DeploymentPending("Cloudflare is still serving an older bulletin after 30 seconds of retries")
+
+
 def main():
     now = datetime.now(IST)
     try:
+        expected = None
+        if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("GITHUB_WORKSPACE"):
+            target = Path(os.environ["GITHUB_WORKSPACE"])/"dist"/"newsroom-feed.js"
+            expected = datetime.fromisoformat(feed(target.read_bytes())["checked_at"])
         with ThreadPoolExecutor(max_workers=2) as pool:
-            a, b = pool.map(fetch, [SITE+"newsroom-feed.js", SITE+"newsroom-live.json"])
-        lines, faults, stale = inspect(feed(a), json.loads(b), now)
+            edge = pool.submit(fetch, SITE+"newsroom-live.json")
+            desk = published(expected)
+            now = datetime.now(IST)
+            lines, faults, stale = inspect(desk, json.loads(edge.result()), now)
+    except DeploymentPending as exc:
+        lines, faults, stale = [], [str(exc)], False
     except Exception as exc:
         lines, faults, stale = [], ["Unable to verify the live bulletin and cloud scan ("+type(exc).__name__+")"], False
     report = "### Live publication check\n\n" + "\n\n".join(lines + faults)

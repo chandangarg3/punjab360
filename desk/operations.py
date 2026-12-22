@@ -8,8 +8,9 @@ import corroborate
 from sources import ABP, ABP_STATE, TRIBUNE
 
 
-# Two hours between primary scans. Leave one scan of slack before the six-hour limit.
-REFRESH = timedelta(hours=3, minutes=40)
+# Publish the check on a normal two-hour scan, allowing for scheduler jitter.
+# A changed record always ships immediately, independently of this interval.
+REFRESH = timedelta(minutes=100)
 HOSTS = {TRIBUNE: {"www.tribuneindia.com", "tribuneindia.com"}, ABP: {"punjabi.abplive.com"}}
 EXTRA_HOLD = re.compile(
     r"\b(?:suspended|controvers\w*|concern\w*|nominee|alliance|seat.sharing|clashes|boycott|"
