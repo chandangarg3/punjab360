@@ -15,6 +15,7 @@ from notices import NoticeLinks, PDF
 from sources import ABP, ABP_STATE, ASSEMBLY, RBI, TRIBUNE, SOURCES, collect, fetch
 from sources import GV, DIALOGUE, UKVI, IRCC, MOSPI
 import prices
+import civic
 import reports
 import proceedings
 import operations
@@ -57,13 +58,22 @@ LOCAL = re.compile(r"\b(?:Amritsar|Ludhiana|Hoshiarpur|Jalandhar|Bathinda|Patial
 
 
 def media(raw, publisher, today, pool=None):
-    records = list(metadata(raw, regional=True, **READERS[publisher]))
+    city = publisher in civic.CITIES
+    if city:
+        records = list(metadata(raw, regional=True, hosts={"www.tribuneindia.com"}, expected="Tribune India"))
+        area = publisher.split(" · ")[-1]
+        publisher = TRIBUNE  # Each city feed has the same editorial origin.
+    else:
+        records = list(metadata(raw, regional=True, **READERS[publisher]))
     if publisher == ABP_STATE:
         publisher = ABP  # state and district channels have one editorial origin
     if not records:
         raise ValueError("No dated records")
     for row in records:
         title = row["title"]
+        if city and (not civic.LOCAL.search(title+" "+row["description"])
+                     or (area=="Chandigarh" and not re.search(r"Punjab|Mohali|Kharar|Zirakpur", title,re.I))):
+            continue
         if not recent(row["date"], today, 3 if publisher in (TRIBUNE,ABP) else 7) or EXCLUDE.search(title):
             continue
         if (publisher not in (TRIBUNE, ABP) and not LOCAL.search(title)
@@ -200,7 +210,7 @@ def auctions(raw, today, review):
 
 def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
     review, candidates, health, pool = [], [], [], []
-    for source in (*SOURCES,MOSPI):
+    for source in (*SOURCES,MOSPI,*civic.CITIES):
         try:
             payload = raw[source]
             if source == ASSEMBLY:
@@ -218,6 +228,8 @@ def scan(raw, today, get=fetch, known=None, disputed=None, evidence=None):
                 review.append(review_entry(source,"statistics",today.isoformat(),"Check CPI reconciliation or revision",prices.PORTAL))
             ok = False
         health.append(dict(name=source, ok=ok))
+    if any(k in raw for k in civic.DISTRICTS):
+        candidates.extend(civic.reports(raw,today,get,review,health,disputed,review_entry))
     general = next((r for r in candidates if r.get("related")=="prices"),None)
     if general:
         try:
@@ -412,11 +424,11 @@ def run(root, now, *, editorial_holds=()):
     prev = json.loads(file.read_text(encoding="utf8").partition("=")[2].strip().removesuffix(";"))
     known = {r["id"]: r["date"] for r in prev["items"]}
     disputed, evidence = set(), []
-    cards, review, health = scan(collect({MOSPI:prices.query(now.date())}), now.date(),
+    cards, review, health = scan(collect({MOSPI:prices.query(now.date()), **civic.CITIES, **civic.DISTRICTS}), now.date(),
                                  known=known, disputed=disputed, evidence=evidence)
     # Carry forward editorial holds even when the same source is rediscovered.
     held = set(prev.get("withdrawn", [])) | set(editorial_holds)
-    held.update(r["id"] for r in prev["items"] if r.get("related")=="assembly" and any(
+    held.update(r["id"] for r in prev["items"] if r.get("related") in ("assembly","preparation") and any(
         link["url"].partition("#")[0] in disputed for link in r["sources"]))
     held.update(r["id"] for r in prev["items"] if r.get("verification"))
     items, warnings = merge([r for r in prev["items"] if r["id"] not in held],

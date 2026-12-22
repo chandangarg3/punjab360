@@ -5,6 +5,7 @@ import re
 from urllib.parse import urlsplit
 
 import corroborate
+import meetings
 from sources import ABP, ABP_STATE, TRIBUNE
 
 
@@ -25,9 +26,12 @@ def blocked(row, risk):
 
 
 def facts(pool, health, today, risk, held, *, elections=True):
-    """Only a cabinet meeting or a numbered party list. No names, switches or campaign copy."""
+    """Completed meetings and numbered party lists only. No names, switches or campaign copy."""
     if not {TRIBUNE, ABP, ABP_STATE} <= {h["name"] for h in health if h["ok"]}:
         return
+    for item in meetings.pairs(pool,today,risk,blocked,valid_source,elections):
+        if item["id"] not in held:
+            yield item
     by_url = {row["url"]: row for row in pool}
     for match in corroborate.briefs(pool, risk):
         if match["id"] in held or not 0 <= (today-date.fromisoformat(match["date"])).days <= 1:
