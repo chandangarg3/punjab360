@@ -17,6 +17,27 @@
 .party-directory strong{font-size:1.04rem;line-height:1.45}
 .party-directory a:is(:hover,:focus-visible){background:#e0ebe4}
 .party-directory a:hover strong{text-decoration:underline}
+.party-directory>a[hidden]{display:none}
+.party-filter{margin:1.25rem 0 .85rem}
+.party-filter label{display:block;font-weight:700;margin-bottom:.35rem}
+.party-filter input{box-sizing:border-box;width:100%;font:inherit;color:inherit;background:#fffdf7;border:1px solid #657d76;border-radius:.25rem;padding:.5rem .7rem}
+.party-chamber{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(.75rem,3vw,2.5rem);padding:1rem clamp(.8rem,3vw,2rem);border-block:1px solid #c5a15a;background:#fffdf7}
+.party-chamber svg{width:min(69%,19rem);flex-shrink:0}
+.party-chamber>div{flex:1 1 26rem;min-width:0}
+.party-chamber h2{font-size:clamp(1.05rem,2.4vw,1.45rem);margin:0}
+.party-chamber .seats-AAP{--seat:#155c5b}
+.party-chamber .seats-INC{--seat:#496da2}
+.party-chamber .seats-SAD{--seat:#b47b1e}
+.party-chamber .seats-BJP{--seat:#a84837}
+.party-chamber .seats-BSP{--seat:#704a84}
+.party-chamber .seats-IND{--seat:#616366}
+.party-chamber g{fill:var(--seat)}
+.seat-key{display:grid;grid-template-columns:repeat(3,1fr);gap:0 1.3rem;margin:.4rem 0 .6rem}
+.seat-key a{display:flex;align-items:center;gap:.45rem;min-height:2.7rem;text-decoration:none;border-bottom:1px solid #ded7c6}
+.seat-key a:is(:hover,:focus-visible){background:#e0ebe4;text-decoration:underline}
+.seat-key span{width:.65rem;height:.65rem;border-radius:50%;background:var(--seat)}
+.seat-key b{margin-left:auto;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.seat-key{grid-template-columns:repeat(2,1fr);font-size:.92rem}}
 .party-table{overflow:auto}
 .party-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .party-table :is(th,td){padding:.66rem .55rem;border-bottom:1px solid #d2cbbd;text-align:left}
