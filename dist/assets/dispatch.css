@@ -124,3 +124,10 @@
 .power-split details{margin:.75rem 0}.power-split summary{font-weight:bold;cursor:pointer}
 
 .feature-menu h2{margin:.25rem 0 .5rem}.front-focus .record-image figcaption{margin-top:.26rem}
+.feature-evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(1rem,2vw,1.65rem);margin:1.5rem 0}
+.feature-evidence figure{min-width:0;margin:0}
+.feature-evidence img{display:block;width:100%;height:auto}
+.feature-evidence .record-image figcaption{font-size:.78rem;line-height:1.5;margin-top:.4rem;overflow-wrap:anywhere}
+@media(max-width:1000px){
+ .feature-evidence{grid-template-columns:minmax(0,1fr);max-width:45rem;margin-inline:auto}
+}
