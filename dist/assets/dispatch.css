@@ -1,6 +1,57 @@
-.essay-links{margin:1.75rem 0;border-block:1px solid #c5a15a;padding:.95rem 0 1.2rem}
+.news-lead .subsidy{margin:0;align-self:center;font-variant-numeric:tabular-nums}
+.news-lead .subsidy figcaption{color:#f7f2e8;font-size:1rem;font-weight:700}
+.subsidy div{margin:.8rem 0;font-size:.91rem}
+.subsidy b{float:right;color:#e6bf73}
+.news-lead .subsidy small{color:#f7f2e8}
+.subsidy span{clear:both;background:#ffffff30;margin-top:.3rem}
+.subsidy span,.subsidy i{display:block;height:.5rem}
+.subsidy i{background:#e6bf73}
+.essay-links{display:block;margin:1.75rem 0;border-block:1px solid #c5a15a;padding:.95rem 0 1.2rem}
+.ballot-path{display:grid;grid-template-columns:repeat(3,1fr);padding:0;list-style:none;margin:1rem 0;gap:1rem}
+.election-feature .ballot-path li{display:block;border-top:1px solid #b89349;padding:.6rem 0;font-size:.91rem;line-height:1.56}
+@media(min-width:961px){
+ .today-spread> :is(.coverage,.today-primary):has(.opinion-front){align-self:stretch;align-content:space-between}
+}
+.ballot-path b{display:block;color:#123d3c;font-size:1rem;margin-bottom:.25rem}
+@media(max-width:700px){.ballot-path{grid-template-columns:1fr;gap:.1rem}}
+@supports(grid-template-rows:subgrid){
+ .home-briefing.opinion-front article{display:grid;grid-row:span 5;grid-template-rows:subgrid}
+}
 .essay-links h2,.dispatch-meta{font:700 .93rem/1.55 Manrope,sans-serif;color:#705020;margin:0 0 .75rem}
-.essay-links>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1.1rem}
+.essay-links>div{display:flex;flex-wrap:wrap;gap:1.1rem}
+.essay-links>div a{flex:1 1 max(15rem,29%)}
+.opinion-front article{display:flex;flex-direction:column;gap:.45rem;min-width:0}
+.opinion-front small{font-weight:700;color:#705020}
+.opinion-front h3 a{font-size:1.27rem;line-height:1.28;text-decoration:none}
+.opinion-front h3 a:is(:hover,:focus-visible){text-decoration:underline}
+.opinion-front article>div:last-child{margin-top:auto}
+.op-comparison{display:flex;border-block:1px solid #123d3c33;padding-block:.55rem;gap:.6rem}
+.op-comparison span{flex:auto;font-size:.79rem;line-height:1.45}
+.op-comparison b{display:block;font:700 clamp(1.02rem,1.65vw,1.45rem)/1.35 "Source Serif 4",serif;color:#123d3c}
+.evidence-chart{margin:1.6rem auto;max-width:55rem;padding:clamp(.75rem,2vw,1.5rem);background:#fffdf7;border-top:3px solid #c5a15a}
+.evidence-chart figcaption{font-size:1.18rem;font-weight:700;color:#123d3c}
+.evidence-chart label{display:inline;cursor:pointer;font-weight:600;font-size:.9rem}
+.evidence-chart input{accent-color:#123d3c;cursor:pointer;vertical-align:middle;margin:.8rem .5rem .8rem 0;width:1.15rem;height:1.15rem}
+.evidence-chart strong{display:block;padding:.55rem .75rem;background:#123d3c;color:#f7f2e8;margin-top:.4rem}
+.evidence-chart ul{padding:0;margin:.6rem 0;list-style:none}
+.evidence-chart li{display:grid;grid-template-columns:12em 1fr 5em;align-items:center;gap:.65rem;padding:.25rem .3rem;font-size:.91rem;font-variant-numeric:tabular-nums}
+.evidence-chart li:hover{background:#f7f2e8}
+.evidence-chart li b{text-align:right}
+.evidence-chart li span+span{background:#f0eddf}
+.evidence-chart li i{background:#236352;display:block;height:.73rem;width:var(--full)}
+.evidence-chart .benchmark i{background:#ac7930}
+.evidence-chart input:not(:checked)~#series :is(strong,small)>span+span,
+.evidence-chart input:checked~#series :is(strong,small)>span:first-child,
+.races input:checked~#series li:nth-child(n+4){display:none}
+.races input:checked~#series li i{width:var(--zoom)}
+.allocations input:not(:checked)~#series li:nth-child(2),.allocations input:checked~#series li:nth-child(3){background:#e3eee5;font-weight:700}
+.evidence-chart footer{padding:0;margin:.5rem 0 0;font-size:.85rem;color:#123d3c;background:transparent}
+@media(max-width:580px){
+ .evidence-chart li{grid-template-columns:minmax(0,1fr) auto;gap:.16rem;font-size:.85rem}
+ .evidence-chart li span+span{grid-column:1/-1;grid-row:2}
+ .evidence-chart li i{height:.42rem}
+ .op-comparison{gap:.32rem}
+}
 .essay-links a{display:block;padding-left:1rem;border-left:3px solid #c5a15a;font:700 1.31rem/1.25 "Source Serif 4",serif;text-decoration:none;color:#123d3c}
 .essay-links a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.17em}
 .dispatch .dispatch-deck{font-size:clamp(1.15rem,1.6vw,1.4rem);max-width:65ch;line-height:1.5}
