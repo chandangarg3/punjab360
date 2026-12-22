@@ -22,6 +22,7 @@ html { background:var(--ivory); }</style>
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/brand.css">
 <link rel="stylesheet" href="../assets/edition.css">
+
 <script src="../assets/platform-search.js" defer></script>
 <script src="../search.js" defer></script>
 <a class="skip" href="#main">ਮੁੱਖ ਸਮੱਗਰੀ ’ਤੇ ਜਾਓ</a>
@@ -32,8 +33,9 @@ html { background:var(--ivory); }</style>
 <div id="platform-panel" hidden><p role="status"></p><ul></ul><button type="button" hidden>ਹੋਰ ਨਤੀਜੇ</button></div></div>
 <nav class="p360-actions" aria-label="ਭਾਸ਼ਾ"><a lang="en" hreflang="en" href="../en/atlas">English</a><a lang="pa" hreflang="pa" href="../pa/atlas" aria-current="page">ਪੰਜਾਬੀ</a></nav></div>
 <div class="p360-rail"><nav class="p360-links" aria-label="ਮੁੱਖ ਭਾਗ"><a href="newsroom">ਖ਼ਬਰਾਂ</a><a href="understanding-punjab">ਪੰਜਾਬ ਦੀ ਪਛਾਣ</a><a href="atlas" aria-current="page">ਸਿਆਸੀ ਨਕਸ਼ਾ</a><a href="numbers">ਅੰਕੜਿਆਂ ਵਿੱਚ ਪੰਜਾਬ</a><a href="timeline">ਸਮਾਂ-ਰੇਖਾ</a><a href="voter-help">ਵੋਟਰ ਸਹਾਇਤਾ</a><a href="about">ਸਾਡੇ ਬਾਰੇ</a></nav></div></header>
-<main id="main" class="wrap" data-page="atlas" tabindex="-1"><h1>ਪੰਜਾਬ ਦਾ ਸਿਆਸੀ ਨਕਸ਼ਾ</h1>
-    <div class="atlas-intro"><p>ਹਲਕਾ ਲੱਭੋ, ਚੋਣ ਨਤੀਜਿਆਂ ਦੀ ਤੁਲਨਾ ਕਰੋ ਅਤੇ ਪੰਜਾਬ ਦੇ ਖੇਤਰਾਂ ਬਾਰੇ ਜਾਣੋ।</p><span>ਸੱਭਿਆਚਾਰਕ ਪਰਤ ਦੀ ਜਾਂਚ 4 ਦਸੰਬਰ 2026</span></div><nav class="political-links" aria-label="ਹੋਰ ਚੋਣ ਜਾਣਕਾਰੀ"><a href="constituencies.html">ਸਾਰੇ 117 ਹਲਕੇ</a><a href="candidates.html">ਸਿਆਸਤਦਾਨ ਅਤੇ ਉਮੀਦਵਾਰ</a><a href="election-watch.html">2027 ਦੀਆਂ ਚੋਣਾਂ ਦੀ ਜਾਣਕਾਰੀ</a></nav>
+<main id="main" class="wrap" data-page="atlas" tabindex="-1"><h1>ਪੰਜਾਬ ਦਾ ਸਿਆਸੀ ਨਕਸ਼ਾ</h1><p><a href="parties.html">ਸਿਆਸੀ ਪਾਰਟੀਆਂ ਅਤੇ ਚੋਣ ਰਿਕਾਰਡ →</a></p>
+    <div class="atlas-intro"><p>ਹਲਕਾ ਲੱਭੋ, ਚੋਣ ਨਤੀਜਿਆਂ ਦੀ ਤੁਲਨਾ ਕਰੋ ਅਤੇ ਪੰਜਾਬ ਦੇ ਖੇਤਰਾਂ ਬਾਰੇ ਜਾਣੋ।</p><span>ਸੱਭਿਆਚਾਰਕ ਪਰਤ ਦੀ ਜਾਂਚ 4 ਦਸੰਬਰ 2026</span></div>
+    <nav class="political-links" aria-label="ਹੋਰ ਚੋਣ ਜਾਣਕਾਰੀ"><a href="constituencies.html">ਸਾਰੇ 117 ਹਲਕੇ</a><a href="candidates.html">ਸਿਆਸਤਦਾਨ ਅਤੇ ਉਮੀਦਵਾਰ</a><a href="election-watch.html">2027 ਦੀਆਂ ਚੋਣਾਂ ਦੀ ਜਾਣਕਾਰੀ</a></nav>
     <div id="atlas-workspace">
     <div class="atlas-toolbar"><div class="search-field"><label for="atlas-search">ਹਲਕਾ ਲੱਭੋ</label><input type="search" id="atlas-search" autocomplete="off" placeholder="ਨਾਂ ਜਾਂ ਹਲਕਾ ਨੰਬਰ ਲਿਖੋ" aria-controls="atlas-matches"><div id="atlas-matches" hidden></div></div>
     <label class="layer-field">ਨਕਸ਼ੇ ਦੀ ਪਰਤ<select id="atlas-layer"><option value="regions">ਸੱਭਿਆਚਾਰਕ ਖੇਤਰ</option><option value="districts">ਜ਼ਿਲ੍ਹੇ</option><option value="2012">2012 ਦੇ ਜੇਤੂ</option><option value="2017">2017 ਦੇ ਜੇਤੂ</option><option value="party">2022 ਦੇ ਜੇਤੂ</option><option value="turnout">2022 ਮਤਦਾਨ</option><option value="margin">2022 ਜਿੱਤ ਦੇ ਫ਼ਰਕ</option><option value="reservation">2022 ਰਾਖਵੇਂ ਹਲਕੇ</option></select></label>

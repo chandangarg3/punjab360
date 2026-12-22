@@ -315,8 +315,7 @@
     const fragment = document.createDocumentFragment();
     for (const item of visible) {
       const card = document.createElement("div");
-      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : item.kind === "corroborated" ?
-        label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
+      const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
       addImage(card, item);
       const observed = item.observed ? label("First checked ","ਪਹਿਲੀ ਜਾਂਚ ") : "";
       card.append(element("p", categories[item.category][lang] + " · " + observed + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),

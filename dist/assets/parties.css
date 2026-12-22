@@ -1,0 +1,33 @@
+.party-summary{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(1rem,3vw,2.2rem);border-block:1px solid #c5a15a;margin:1.1rem 0;padding-block:1rem}
+.party-summary>div:first-child{flex:1 1 26rem;min-width:0}
+.party-summary h2{font-size:1.3rem}
+.party-bars div{display:grid;grid-template-columns:3rem 1fr 5rem;gap:.5rem;align-items:center;padding:.4rem 0;font-variant-numeric:tabular-nums}
+.party-bars span+span{background:#e7e4d9}
+.party-bars i{background:#22675d;display:block;height:.78rem}
+.party-bars b{text-align:right}
+.party-art{flex:1 1 18rem;max-width:28rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.party-art>*{flex:1 1 8.5rem;min-width:0}
+.party-art figure{margin:0}
+.party-art :is(img,svg){display:block;width:100%;height:auto;max-height:16rem;object-fit:contain}
+.party-art figcaption{font-size:.74rem;line-height:1.48;margin:.55rem 0;overflow-wrap:anywhere}
+.portrait a{font-size:.8rem}
+.party-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.7rem}
+.party-directory>a{display:flex;flex-direction:column;justify-content:space-between;background:#fffdf7;text-decoration:none;padding:1rem;gap:.65rem;border-top:2px solid #c5a15a}
+.party-directory span{font-size:.84rem;color:#526059}
+.party-directory strong{font-size:1.04rem;line-height:1.45}
+.party-directory a:is(:hover,:focus-visible){background:#e0ebe4}
+.party-directory a:hover strong{text-decoration:underline}
+.party-table{overflow:auto}
+.party-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.party-table :is(th,td){padding:.66rem .55rem;border-bottom:1px solid #d2cbbd;text-align:left}
+.party-table th{background:#123d3c;color:#f7f2e8}
+.party-table tr:hover{background:#e0ebe4}
+.party-table :is(th,td):nth-child(n+3){text-align:right}
+.older{margin:1rem 0}
+.older summary{cursor:pointer;color:#123d3c;font-weight:700}
+@media(max-width:640px){
+ .party-table :is(th,td){font-size:.77rem;padding:.5rem .15rem;overflow-wrap:anywhere}
+ .party-table td:nth-child(n+3){white-space:nowrap}
+ .party-table td:nth-child(-n+2){width:28%}
+ .party-art{max-width:100%}
+}
