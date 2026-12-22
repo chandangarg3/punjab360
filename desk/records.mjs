@@ -1,3 +1,4 @@
+import {compare,validPair} from "./match-news.mjs";
 // Fixed, bilingual record types only. Never render a headline or description from a feed.
 import settings from "./reader.json" with {type:"json"};
 const {assembly,rbi,media,topics,exclude} = settings;
@@ -171,7 +172,7 @@ export function prices(input,today) {
     sources:[{name:"MoSPI · CPI",url:query(iso(Date.parse(latest)+32*day))}]}];
 }
 
-function privateLeads(xml,source,today) {
+function privateLeads(xml,source,today,pool) {
   check(!/<!DOCTYPE/i.test(xml) && (field(xml,"title").toLowerCase().includes(source.expected.toLowerCase()) ||
     (source.channel_home && field(xml,"link")===source.channel_home)));
   const rows=Array.from(xml.matchAll(source.atom?/<entry\b[^>]*>[\s\S]*?<\/entry>/gi:/<item\b[^>]*>[\s\S]*?<\/item>/gi));
@@ -183,6 +184,12 @@ function privateLeads(xml,source,today) {
     const ms=Date.parse(field(item,"pubDate")||field(item,"published")||field(item,"updated"));
     if(!Number.isFinite(ms)||!URL.canParse(url)||!url.startsWith("https://")||!source.hosts.includes(new URL(url).host))continue;
     const date=iso(ms+19800000);
+    if(pool && recent(date,today) && !/[<>"\\\s]/.test(url)){
+      const raw=field(item,"description").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+      const description=clean(raw.split(/<\/p\s*>/i,1)[0]).slice(0,1000);
+      const author=clean(field(item,"dc:creator"));
+      pool.push({en:source.name==="The Tribune Punjab",title,description,author,date,url,text:title+" "+clean(raw)});
+    }
     if(!recent(date,today)||(source.regional&&Date.parse(today)-Date.parse(date)>3*day)||new RegExp(exclude,"i").test(title))continue;
     if(source.punjabi&&!/[\u0a00-\u0a7f]/.test(title))continue;
     if(!source.regional && !new RegExp(settings.local,"i").test(title) && !(source.india&&/\bPunjab\b/i.test(title)))continue;
@@ -195,7 +202,8 @@ function privateLeads(xml,source,today) {
 export async function scan(now,get=read) {
   const today=iso(now+19800000);
   const jobs=[assembly,rbi,{name:"MoSPI · CPI",url:query(today)},...media];
-  const results=[];
+  const results=[],pool=[];
+  const channels=new Set(["The Tribune Punjab","ABP Sanjha","ABP Sanjha · Punjab"]);
   // Keep the concurrent outbound requests below the Workers limit.
   for(let i=0;i<jobs.length;i+=3){
     results.push(...await Promise.all(jobs.slice(i,i+3).map(async source=>{
@@ -204,7 +212,7 @@ export async function scan(now,get=read) {
         const raw=await get(source.url);
         phase="validation";
         const result=source===assembly?await notices(raw,today,get):source===rbi?auctions(raw,today):
-          source===jobs[2]?prices(raw,today):privateLeads(raw,source,today);
+          source===jobs[2]?prices(raw,today):privateLeads(raw,source,today,channels.has(source.name)?pool:null);
         return {name:source.name,ok:true,result};
       } catch(e) {
         const reason=Number.isInteger(e.code) ? "HTTP "+e.code : phase+" "+(["TypeError","SyntaxError","RangeError","AbortError","ReferenceError"].includes(e.name)?e.name:"failed");
@@ -213,26 +221,57 @@ export async function scan(now,get=read) {
       }
     })));
   }
-  return {health:results.map(({name,ok,reason})=>({name,ok,reason})),cards:results.slice(0,3).flatMap(r=>r.result),
+  for(const card of results.slice(0,3).flatMap(r=>r.result)) {
+    if(card.rates || card.amounts){
+      const bytes=new TextEncoder().encode(JSON.stringify([card.rates,card.prior,card.amounts]));
+      card.tableHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),
+                              x=>x.toString(16).padStart(2,"0")).join("");
+    }
+  }
+  const paired=[...channels].every(name=>results.some(r=>r.name===name&&r.ok));
+  const verified=paired?await compare(pool,today):{cards:[],conflicts:new Set()};
+  return {paired,conflicts:verified.conflicts,health:results.map(({name,ok,reason})=>({name,ok,reason})),cards:results.slice(0,3).flatMap(r=>r.result).concat(verified.cards),
     leads:results.slice(3).flatMap(r=>r.result)};
 }
 
 export function update(base,last,result,now) {
   const time=new Date(now).toISOString();
-  const heartbeat={attempted_at:time,cycles:(last?.cycles||0)+1,trigger:"cloudflare-alarm",health:result.health};
-  if(!result.health.slice(0,3).some(h=>h.ok))return {...last,...heartbeat};
+  const heartbeat={attempted_at:time,cycles:(last?.cycles||0)+1,trigger:"cloudflare-alarm",health:result.health,comparison_ready:!!result.paired};
   const byId=new Map(base.items.map(r=>[r.id,r]));
   const extra=new Map();
+  const withdrawn=new Set([...(base.withdrawn||[]),...(last?.withdrawn||[])]);
+  const allowed=r=>validPair(r)||r.kind==="official" && !r.verification && (
+    (r.related==="assembly" && r.category==="politics" && r.id.startsWith("sitting-")) ||
+    (r.related==="prices" && r.category==="economy" && r.id.startsWith("punjab-prices-")) ||
+    (r.related==="borrowing" && r.category==="economy" && r.id.startsWith("sgs-")));
+  const seen=new Set(base.items.flatMap(r=>r.sources.map(s=>s.url)));
+  // A failed refresh cannot restore a supplement withdrawn in the static edition.
+  if(!result.health.slice(0,3).some(h=>h.ok))return {...last,...heartbeat,
+    items:(last?.items||[]).filter(r=>!validPair(r)&&allowed(r)&&!withdrawn.has(r.id)),withdrawn:[...withdrawn]};
   for(const r of [...(last?.items||[]),...result.cards]){
-    if(r.kind!=="official" || !["assembly","prices","borrowing"].includes(r.related))continue;
+    if(!allowed(r))continue;
+    if(withdrawn.has(r.id))continue;
+    if(validPair(r)){
+      // Re-qualify at each scan. No re-publication after a hold or reuse of either URL.
+      if(!result.cards.includes(r)||r.sources.some(s=>seen.has(s.url)||result.conflicts?.has(s.url)))continue;
+      if(!result.paired||base.paused||base.election_silence||!base.checked_at||
+        !(now>=Date.parse(base.checked_at)&&now-Date.parse(base.checked_at)<86400000))continue;
+      r.sources.forEach(s=>seen.add(s.url));
+    }
     const baseline=byId.get(r.id);
     const current=extra.get(r.id)||baseline;
+    if(current && current.phase===r.phase && ["rates","prior","amounts","evidence","tableHash"].some(
+        k=>current[k]!=null && r[k]!=null && JSON.stringify(current[k])!==JSON.stringify(r[k]))) {
+      withdrawn.add(r.id);
+      extra.delete(r.id);
+      continue;
+    }
     // Approved records win. Only a sitting's adjournment can supersede its agenda.
     if(current && !(current.phase==="agenda" && r.phase==="close" && current.kind==="official"))continue;
     if(Date.parse(time)-Date.parse(r.date)>(r.period?45:30)*day)continue;
     extra.set(r.id,{...r,desk:true});
   }
-  return {...heartbeat,checked_at:time,sources:result.health,items:[...extra.values()]};
+  return {...heartbeat,checked_at:time,sources:result.health,items:[...extra.values()],withdrawn:[...withdrawn]};
 }
 
 export async function runAlarm(store,load,collect=scan,start=Date.now()) {
@@ -245,7 +284,7 @@ export async function runAlarm(store,load,collect=scan,start=Date.now()) {
     const base=JSON.parse((await raw.text()).replace(/^window\.punjabNews\s*=\s*/,"").replace(/;\s*$/,""));
     const result=await collect(start);
     const next=update(base,last,result,start);
-    if(result.health.slice(0,3).every(s=>!s.ok)) await store.setAlarm(start+1800000);
+    if(result.paired===false||result.health.slice(0,3).every(s=>!s.ok)) await store.setAlarm(start+1800000);
     await store.put("public",next);
     await store.put("private",result.leads.slice(0,50));
     console.log("Punjab source check",JSON.stringify(result.health),"review leads",result.leads.length);

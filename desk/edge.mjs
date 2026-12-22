@@ -9,9 +9,9 @@ const clock = env => env.NEWS_CLOCK.getByName("punjab-index-v1");
 export class NewsClock extends DurableObject {
   async ensure() {
     const due = await this.ctx.storage.getAlarm();
-    if (!due || due < Date.now() - 60000 || !(await this.ctx.storage.get("reader-v2"))) {
+    if (!due || due < Date.now() - 60000 || !(await this.ctx.storage.get("reader-v3"))) {
       await this.ctx.storage.setAlarm(Date.now()+15000);
-      await this.ctx.storage.put("reader-v2",true);
+      await this.ctx.storage.put("reader-v3",true);
     }
   }
   async alarm() {

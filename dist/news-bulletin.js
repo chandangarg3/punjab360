@@ -200,7 +200,7 @@
     let count = 0;
     for (const source of item.sources) {
       if (!/^https?:\/\//i.test(source.url)) continue;
-      const link = element("a", source.name);
+      const link = element("a", source.name.replace(/\s*·\s*\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\s+20\d\d)?$/i,""));
       link.href = source.url;
       if (count++) line.append(" · ");
       line.append(link);
@@ -238,7 +238,7 @@
     } else {
       const copy = element("div", "");
       const type = current.kind === "official" ? label("Official update","ਅਧਿਕਾਰਤ ਜਾਣਕਾਰੀ") : current.kind === "corroborated" ?
-        label("Cross-checked report", "ਦੋ ਸਰੋਤਾਂ ਤੋਂ ਜਾਂਚੀ ਖ਼ਬਰ") : label("Newsroom","ਖ਼ਬਰਘਰ");
+        label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ") : label("Newsroom","ਖ਼ਬਰਘਰ");
       const line = element("p", type + " · ", "news-dateline");
       const day = element("time", dateLabel(Date.parse(current.date)));
       day.dateTime = current.date;
@@ -269,7 +269,11 @@
     const seen = new Set();
     const updates = [...(feed?.items || [])];
     for (const extra of supplement?.items || []) {
-      if (extra.kind !== "official" || !extra.desk || !["assembly","borrowing","prices"].includes(extra.related)) continue;
+      const matched = extra.kind === "corroborated" && /^paired-[0-9a-f]{20}$/.test(extra.id) &&
+        ["elections","politics"].includes(extra.category) && supplement.comparison_ready &&
+        extra.sources?.length===2 && extra.sources.some(s=>/^https:\/\/(?:www\.)?tribuneindia\.com\/news\//.test(s.url)) &&
+        extra.sources.some(s=>/^https:\/\/punjabi\.abplive\.com\/news\//.test(s.url));
+      if (!extra.desk || extra.verification || (!matched && (extra.kind!=="official" || !["assembly","borrowing","prices"].includes(extra.related)))) continue;
       const index = updates.findIndex(i => i.id === extra.id);
       if (index < 0) updates.push(extra);
       else if (updates[index].kind === "official" && updates[index].phase === "agenda" && extra.phase === "close") updates[index] = extra;
@@ -312,7 +316,7 @@
     for (const item of visible) {
       const card = document.createElement("div");
       const type = item.kind === "official" ? label("Official update", "ਅਧਿਕਾਰਤ ਅਪਡੇਟ") : item.kind === "corroborated" ?
-        label("Cross-checked report", "ਦੋ ਸਰੋਤਾਂ ਤੋਂ ਜਾਂਚੀ ਖ਼ਬਰ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
+        label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ") : label("News brief", "ਸੰਖੇਪ ਖ਼ਬਰ");
       addImage(card, item);
       const observed = item.observed ? label("First checked ","ਪਹਿਲੀ ਜਾਂਚ ") : "";
       card.append(element("p", categories[item.category][lang] + " · " + observed + dateLabel(Date.parse(item.date)), "news-meta news-dateline"),

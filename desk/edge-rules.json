@@ -1,0 +1,38 @@
+{
+  "topics": {
+    "cabinet-review": [
+      "politics",
+      [
+        "Punjab ministers meet in Chandigarh",
+        "ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਪੰਜਾਬ ਮੰਤਰੀ ਮੰਡਲ ਦੀ ਮੀਟਿੰਗ"
+      ],
+      [
+        "The Tribune and ABP Sanjha both report a Punjab cabinet meeting in Chandigarh. The meeting itself establishes no new spending commitment. Expenditure figures require a separate sanction.",
+        "ਦਿ ਟ੍ਰਿਬਿਊਨ ਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਨੇ ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਪੰਜਾਬ ਮੰਤਰੀ ਮੰਡਲ ਦੀ ਮੀਟਿੰਗ ਹੋਣ ਦੀ ਜਾਣਕਾਰੀ ਦਿੱਤੀ। ਕਿਸੇ ਨਵੇਂ ਖ਼ਰਚੇ ਦੀ ਪੁਸ਼ਟੀ ਲਈ ਵੱਖਰੀ ਮਨਜ਼ੂਰੀ ਦਾ ਰਿਕਾਰਡ ਲੋੜੀਂਦਾ ਹੈ।"
+      ]
+    ],
+    "eci-review": [
+      "elections",
+      [
+        "Election Commission reviews Punjab’s Assembly poll preparations",
+        "ਚੋਣ ਕਮਿਸ਼ਨ ਨੇ ਪੰਜਾਬ ਵਿਧਾਨ ਸਭਾ ਚੋਣਾਂ ਦੀਆਂ ਤਿਆਰੀਆਂ ਦਾ ਜਾਇਜ਼ਾ ਲਿਆ"
+      ],
+      [
+        "The Tribune and ABP Sanjha report that the Election Commission of India reviewed preparations for Punjab’s 2027 Assembly election in Chandigarh. A preparedness review is separate from a notification of polling dates.",
+        "ਦਿ ਟ੍ਰਿਬਿਊਨ ਤੇ ਏਬੀਪੀ ਸਾਂਝਾ ਮੁਤਾਬਕ ਭਾਰਤੀ ਚੋਣ ਕਮਿਸ਼ਨ ਨੇ ਚੰਡੀਗੜ੍ਹ ਵਿੱਚ ਪੰਜਾਬ ਦੀਆਂ 2027 ਦੀਆਂ ਵਿਧਾਨ ਸਭਾ ਚੋਣਾਂ ਦੀਆਂ ਤਿਆਰੀਆਂ ਦਾ ਜਾਇਜ਼ਾ ਲਿਆ। ਵੋਟਾਂ ਦੀ ਤਾਰੀਖ਼ ਲਈ ਵੱਖਰਾ ਨੋਟੀਫ਼ਿਕੇਸ਼ਨ ਹੁੰਦਾ ਹੈ।"
+      ]
+    ]
+  },
+  "stop": [
+    "alleg|accus|arrest|charges?|court|scam|fraud|death|resign|murder|violence|religio|gurdwara|communal|bribe|corrupt|convict|defam|exit poll|disqualif|hate speech|rumou?r|investigat|rape|minor girl|suicide|ਵਿਵਾਦ|ਮੌਤ|ਇਲਜ਼ਾਮ|ਦੋਸ਼|ਅਸਤੀਫ਼|ਗ੍ਰਿਫ਼ਤਾਰ|ਭ੍ਰਿਸ਼ਟ|ਰਿਸ਼ਵਤ|ਅਦਾਲਤ|ਅਫ਼ਵਾਹ|ਹਿੰਸਾ|ਕਤਲ",
+    "\\b(?:suspended|controvers\\w*|concern\\w*|nominee|alliance|seat.sharing|clashes|boycott|voting|counting|winner|wins?|defeat|defect\\w*|defianc\\w*|opinion|exit.poll|replac\\w*|drops?|quit\\w*|joins?|yesterday|tomorrow|agency|wire|syndicated)\\b|ਛੱਡ|ਵਿਵਾਦ|ਗਠਜੋੜ|ਜਿੱਤ|ਹਾਰਿਆ|ਖ਼ਿਲਾਫ਼|ਸ਼ਾਮਲ|ਬਦਲਿਆ|ਬਦਲੇ|ਭਲਕੇ|ਕੱਲ੍ਹ|ਏਜੰਸੀ",
+    "\\?|(?:\\b(?:not|never|may|might|likely|could|will|would|expected|plans?|proposed|denies|denied|false|fake|dispute\\w*|withdraw\\w*|withdrawn|cancel\\w*|protest\\w*|speculation|clash\\w*|reportedly|denial|retract\\w*|clarif\\w*|correct\\w*|revised|rumour\\w*|replaced|polling|survey|result\\w*|turnout|nomination\\w*|FIR|crime|threat\\w*|killed|shooting|MLA|MP|if|never|didn.t|won.t|denies|reportedly|supposedly|allegedly|rumor\\w*|falsehood|PTI|ANI|IANS|Reuters|press release|agencies)\\b)|ਨਹੀਂ|ਦਾਅਵਾ|ਹੋ ਸਕ|ਸੰਭਾਵਨਾ|ਖੰਡਨ|ਰੱਦ|ਕਰੇਗ|ਹੋਵੇਗ|ਝੂਠ|ਸੁਧਾਰ|ਸੋਧ|ਵਿਰੋਧ|ਵਾਪਸ|ਧਮਕੀ|ਖਤਰਾ|ਨਤੀਜ|ਨਾਮਜ਼ਦ|ਸਰਵੇ|ਸ਼ੱਕ|ਅਟਕਲ|ਵਿਧਾਇਕ|ਸੰਸਦ ਮੈਂਬਰ",
+    "\\b(?:due|scheduled|ahead of|before|tomorrow|former|next|last week|earlier|postpone\\w*|proposal|urges?|demands?|seek\\w*|calls for|slams?|questions?|avoids?|skips?|claims?|failed|targets?|promises?|UT polls|Haryana|Pakistan)\\b|ਤਜਵੀਜ਼|ਸੱਦਾ|ਹੋਵੇਗੀ|ਭਲਕ|ਪਹਿਲਾਂ|ਦਾਅਵ|ਮੁਲਤਵੀ|ਮੰਗ ਕੀਤੀ|ਹਰਿਆਣਾ|ਪਾਕਿਸਤਾਨ"
+  ],
+  "offices": {
+    "Rupnagar district": "https://rupnagar.nic.in/category/press-release/",
+    "Fazilka election office": "https://fazilka.nic.in/vidhan-sabha-election-2027/",
+    "Gurdaspur election office": "https://gurdaspur.nic.in/vidhan-sabha-elections-2027/"
+  },
+  "district_stop": "correcti|cancel|dispute|alleg|postpon|rumou?r|controvers|withdraw|ਮੁਲਤਵੀ|ਗ਼ਲਤ|ਗਲਤ|ਰੱਦ|ਸੋਧ|ਖੰਡਨ|ਸ਼ਿਕਾਇਤ|ਇਲਜ਼ਾਮ|ਵਿਵਾਦ|ਨਾਮਜ਼ਦ|ਗ੍ਰਿਫ਼ਤਾਰ|ਵਿਰੋਧ"
+}
