@@ -92,12 +92,23 @@
   const filter=root.querySelector("#party-filter");
   if(filter){
     const tidy=s=>s.normalize("NFC").toLowerCase().replace(/[.\s()–-]+/gu,"");
-    const list=Array.from(root.querySelectorAll("#party-list>a"),a=>({
-      a, names:[a.querySelector("strong").textContent,...Object.keys(aliases).filter(x=>aliases[x]===a.getAttribute("href"))].map(tidy)
+    const directory=root.querySelector("#party-list");
+    const more=directory.querySelector(".other-parties");
+    let expandedBeforeSearch=false;
+    const list=Array.from(directory.querySelectorAll("a"),a=>({
+      a, names:[a.querySelector("strong").textContent,...Object.keys(aliases).filter(x=>aliases[x]===a.getAttribute("href")),
+        ...(a.getAttribute("href")==="party-sad.html"?["SAD Badal"]:[])].map(tidy)
     }));
     const empty=filter.parentElement.querySelector("[role=status]");
     const update=()=>{
       const q=tidy(filter.value);
+      if(more){
+        const searching=directory.classList.contains("filtering");
+        if(q&&!searching)expandedBeforeSearch=more.open;
+        if(q)more.open=true;
+        else if(searching)more.open=expandedBeforeSearch;
+        directory.classList.toggle("filtering",!!q);
+      }
       for(const {a,names} of list)a.hidden=!names.some(s=>s.includes(q));
       empty.hidden=list.some(({a})=>!a.hidden);
     };
