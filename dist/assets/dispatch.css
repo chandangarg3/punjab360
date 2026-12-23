@@ -101,6 +101,8 @@
 .front-focus .read-feature{margin-top:auto;font-weight:650;font-size:.93rem;align-self:flex-start}
 @media(prefers-reduced-motion:no-preference){
  .front-focus img{transition:clip-path .3s,filter .2s;clip-path:inset(0 round .23rem)}
+ .front-focus .brief-in-view img{animation:feature-focus 1.2s cubic-bezier(.18,.65,.25,1)}
+ @keyframes feature-focus{from{clip-path:inset(.75rem .35rem round .23rem);filter:saturate(.82)}}
  .front-focus article:is(:hover,:focus-within) img{clip-path:inset(.35rem round .23rem);filter:saturate(1.13)}
  .front-focus h2 a,.front-focus .read-feature,.opinion-front h3 a{transition:color .16s,transform .16s}
  .front-focus article:is(:hover,:focus-within) h2 a,.opinion-front article:hover h3 a{color:#87581d}

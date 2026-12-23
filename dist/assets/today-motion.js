@@ -1,22 +1,59 @@
 (() => {
+  const pa = document.documentElement.lang === 'pa';
   const hero = document.querySelector('.today-mast');
   if (hero) {
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const terrain = hero.querySelector('.mast-terrain');
+    if (terrain) {
+      const orbit = document.createElement('span');
+      orbit.className = 'mast-orbit';
+      terrain.append(orbit);
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.className = 'mast-pause';
+      const setPaused = paused => {
+        hero.classList.toggle('still',paused);
+        const label = paused ? (pa ? 'ਹਰਕਤ ਚਲਾਓ' : 'Resume map motion') : (pa ? 'ਹਰਕਤ ਰੋਕੋ' : 'Pause map motion');
+        control.title = label;
+        control.setAttribute('aria-label', label);
+        if (paused) centreMap();
+      };
+      let saved = false;
+      try { saved = localStorage.getItem('index-map-paused') === '1'; } catch {}
+      setPaused(saved);
+      control.addEventListener('click', () => {
+        const paused = !hero.classList.contains('still');
+        setPaused(paused);
+        try { localStorage.setItem('index-map-paused',paused ? '1' : '0'); } catch {}
+      });
+      hero.append(control);
+    }
     const followsPointer = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     function centreMap() {
       hero.style.removeProperty('--map-x');
       hero.style.removeProperty('--map-y');
     }
     hero.addEventListener('pointermove', event => {
-      if (!followsPointer.matches || event.pointerType !== 'mouse') return;
+      if (!followsPointer.matches || event.pointerType !== 'mouse' || hero.classList.contains('still')) return;
       const bounds = hero.getBoundingClientRect();
-      hero.style.setProperty('--map-x', ((event.clientX - bounds.left) / bounds.width - .5) * 14 + 'px');
-      hero.style.setProperty('--map-y', ((event.clientY - bounds.top) / bounds.height - .5) * 10 + 'px');
+      hero.style.setProperty('--map-x', ((event.clientX - bounds.left) / bounds.width - .5) * 24 + 'px');
+      hero.style.setProperty('--map-y', ((event.clientY - bounds.top) / bounds.height - .5) * 16 + 'px');
     });
     hero.addEventListener('pointerleave', centreMap);
     followsPointer.addEventListener('change', centreMap);
+    // Animate only the imagery and coloured rules. Text and hit areas stay put.
+    if (motion.matches && 'IntersectionObserver' in window) {
+      const entrance = new IntersectionObserver(entries => {
+        for (const {target,isIntersecting} of entries) {
+          if (!isIntersecting) continue;
+          target.classList.add('brief-in-view');
+          entrance.unobserve(target);
+        }
+      }, {threshold:.12});
+      document.querySelectorAll('.front-focus .record-image,.issue-watch>a,.records-band>a').forEach(el=>entrance.observe(el));
+    }
   }
 
-  const pa = document.documentElement.lang === 'pa';
   const debtCard = document.querySelector('.issue-watch a[href$="state-debt.html"]');
   if (debtCard) {
     const debtNumber = debtCard.querySelector('strong');
