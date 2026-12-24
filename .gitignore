@@ -1,0 +1,25 @@
+# Local development
+__pycache__/
+*.py[cod]
+.venv/
+.wrangler/
+node_modules/
+.pytest_cache/
+
+# Local configuration and signing keys
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+
+# Private project records and local evidence exports
+.codex/
+newsroom-local/
+Local_review_*/
+Punjab_Index_Evidence.*
+Punjab_Index_Windows_Kit*.zip
+PRIVATE-*.txt
+rollout-*.jsonl

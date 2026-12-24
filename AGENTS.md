@@ -8,6 +8,7 @@ Use Python 3.12 and Node.js 24 from the repository root. The offline checks requ
 
 ```sh
 python -B -m unittest discover -s desk -p "test_*.py"
+python -B -m unittest discover -s tests -v
 node desk/test_edge.mjs
 python -B verify_release.py
 python -B -m http.server 8000 --bind 127.0.0.1 --directory dist
