@@ -5,7 +5,7 @@
 The Punjab Index is an independent English and Punjabi public information platform about Punjab, India. It brings together electoral records, governance, historical research, public issues and data visualisation.
 
 **Website:** [The Punjab Index](https://the-punjab-index.cg1.workers.dev/).
-
+Punjab 360 was the previously selected name which was amended due to pre-existing organizations or accounts with the same name.
 ## Origin and vision
 
 The project began as an effort to make information about Punjab easier to find and understand. The 2027 Assembly elections are an initial focus. Its longer-term ambition is a public resource for citizens, researchers, journalists, students and the Punjabi diaspora.
